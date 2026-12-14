@@ -71,7 +71,7 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 - **`--fresh` 写稿后端**（在 `.env` 二选一）：配置 `BOT_AGENT_CMD` 复用本机订阅 CLI（`claude -p --output-format json`、`codex exec`、`gemini -p ...` 或 `agy ... -p {prompt}`），或配置 `BOT_LLM_API_KEY` 走纯 `requests` REST。可选 `BOT_AGENT_CMD_COMPOSITE` / `BOT_LLM_MODEL_COMPOSITE` 为复合视图单独指定更强模型（[配置细则](./docs/SETUP.md#terminal-cli-setup)）。
 
 <details>
-<summary><strong>📸 终端 CLI 实拍效果预览（点击展开 · <code>dbot</code> 零飞书 / 零 Notion · 环境自检 + 全 6 栏目全景）</strong></summary>
+<summary><strong>📸 终端 CLI 实拍效果预览（点击展开 · <code>dbot</code> 零飞书 / 零 Notion · 环境自检 + 全 7 视图全景）</strong></summary>
 
 > 所有青色标题与行内链接均内置标准 OSC 8 可点击超链接（在 iTerm2、Warp、Ghostty、VS Code 或 Windows Terminal 中按 `⌘+单击` / `Ctrl+单击` 跳转；加 `--plain` 可展开明文 URL）。
 
@@ -83,22 +83,27 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
   <a href="./docs/assets/screenshots/terminal-doctor-full.webp">查看完整高清截图（<code>dbot doctor</code>）</a>
 </p>
 
-#### 全 6 栏目实拍预览（按每日定时流水线顺序排列）
+#### 全 7 视图实拍预览（按每日定时流水线顺序排列）
 
-| 🤖 AI 产业日报（`dbot ai --fresh`） | 🔥 X 热点 & AI Builder（`dbot x --fresh`） |
+| 🤖 AI 产业日报（`dbot ai`） | 🔥 X 热点 & AI Builder（`dbot x`） |
 | :---: | :---: |
-| <img src="./docs/assets/screenshots/terminal-ai-news-preview.webp" alt="终端 CLI dbot ai --fresh 预览" width="100%"> | <img src="./docs/assets/screenshots/terminal-ai-builder-preview.webp" alt="终端 CLI dbot x --fresh 预览" width="100%"> |
+| <img src="./docs/assets/screenshots/terminal-ai-news-preview.webp" alt="终端 CLI dbot ai 预览" width="100%"> | <img src="./docs/assets/screenshots/terminal-ai-builder-preview.webp" alt="终端 CLI dbot x 预览" width="100%"> |
 | [查看完整长图](./docs/assets/screenshots/terminal-ai-news-full.webp) | [查看完整长图](./docs/assets/screenshots/terminal-ai-builder-full.webp) |
 
-| 🐙 GitHub & HN 早报（`dbot gh-hn --fresh`） | 🗽 美股收盘 & 加密行情（`dbot us` & `--full`） |
+| 🐙 GitHub & HN 早报（`dbot gh-hn`） | 🗽 美股收盘 & 加密行情（`dbot us --full`） |
 | :---: | :---: |
-| <img src="./docs/assets/screenshots/terminal-github-hn-preview.webp" alt="终端 CLI dbot gh-hn --fresh 预览" width="100%"> | <img src="./docs/assets/screenshots/terminal-us-stock-preview.webp" alt="终端 CLI dbot us 预览" width="100%"> |
-| [查看完整长图](./docs/assets/screenshots/terminal-github-hn-full.webp) | [查看完整长图（`dbot us` + `--full`）](./docs/assets/screenshots/terminal-us-stock-full.webp) |
+| <img src="./docs/assets/screenshots/terminal-github-hn-preview.webp" alt="终端 CLI dbot gh-hn 预览" width="100%"> | <img src="./docs/assets/screenshots/terminal-us-stock-preview.webp" alt="终端 CLI dbot us --full 预览" width="100%"> |
+| [查看完整长图](./docs/assets/screenshots/terminal-github-hn-full.webp) | [查看完整长图（`dbot us --full`）](./docs/assets/screenshots/terminal-us-stock-full.webp) |
 
-| 📋 美股要闻（`dbot us-news --fresh`） | 🇨🇳 A 股收盘复盘（`dbot cn -close --fresh` & `--full`） |
+| 📋 美股要闻（`dbot us-news`） | 🌅 🇨🇳 A 股开盘前瞻（`dbot cn-pre --full`） |
 | :---: | :---: |
-| <img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="终端 CLI dbot us-news --fresh 预览" width="100%"> | <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="终端 CLI dbot cn -close --fresh 预览" width="100%"> |
-| [查看完整长图](./docs/assets/screenshots/terminal-us-news-full.webp) | [查看完整长图（`--fresh` + `--full`）](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
+| <img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="终端 CLI dbot us-news 预览" width="100%"> | <img src="./docs/assets/screenshots/terminal-a-share-premarket-preview.webp" alt="终端 CLI dbot cn-pre --full 预览" width="100%"> |
+| [查看完整长图](./docs/assets/screenshots/terminal-us-news-full.webp) | [查看完整长图（`dbot cn-pre --full`）](./docs/assets/screenshots/terminal-a-share-premarket-full.webp) |
+
+| 🇨🇳 A 股收盘复盘（`dbot cn -close --fresh` & `--full`） |
+| :---: |
+| <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="终端 CLI dbot cn -close --fresh 预览" width="56%"> |
+| [查看完整长图（`--fresh` + `--full`）](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
 
 </details>
 

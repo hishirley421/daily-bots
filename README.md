@@ -71,7 +71,7 @@ dbot status                  # Today's run & archive table across all 5 bots (`d
 - **Drafting backend for `--fresh`** (configure either in `.env`): set `BOT_AGENT_CMD` to reuse a local CLI subscription (`claude -p --output-format json`, `codex exec`, `gemini -p ...`, or `agy ... -p {prompt}`), or set `BOT_LLM_API_KEY` for direct OpenAI-compatible / Gemini REST. Optional `BOT_AGENT_CMD_COMPOSITE` / `BOT_LLM_MODEL_COMPOSITE` routes composite views to a stronger model ([details](./docs/SETUP.md#terminal-cli-setup)).
 
 <details>
-<summary><strong>📸 Terminal CLI Showcase (Click to Expand · Zero Feishu / Notion · doctor + All 6 Channels)</strong></summary>
+<summary><strong>📸 Terminal CLI Showcase (Click to Expand · Zero Feishu / Notion · doctor + All 7 Views)</strong></summary>
 
 > All cyan titles and inline links emit standard OSC 8 clickable hyperlinks (`⌘+Click` / `Ctrl+Click` in iTerm2, Warp, Ghostty, VS Code, or Windows Terminal; pass `--plain` for visible plain URLs).
 
@@ -83,22 +83,27 @@ dbot status                  # Today's run & archive table across all 5 bots (`d
   <a href="./docs/assets/screenshots/terminal-doctor-full.webp">View full capture (<code>dbot doctor</code>)</a>
 </p>
 
-#### All 6 Channels (Chronological Pipeline Order)
+#### All 7 Channel Views (Chronological Pipeline Order)
 
-| 🤖 AI Industry News (`dbot ai --fresh`) | 🔥 X Hotspots & AI Builder (`dbot x --fresh`) |
+| 🤖 AI Industry News (`dbot ai`) | 🔥 X Hotspots & AI Builder (`dbot x`) |
 | :---: | :---: |
-| <img src="./docs/assets/screenshots/terminal-ai-news-preview.webp" alt="Terminal CLI dbot ai --fresh Preview" width="100%"> | <img src="./docs/assets/screenshots/terminal-ai-builder-preview.webp" alt="Terminal CLI dbot x --fresh Preview" width="100%"> |
+| <img src="./docs/assets/screenshots/terminal-ai-news-preview.webp" alt="Terminal CLI dbot ai Preview" width="100%"> | <img src="./docs/assets/screenshots/terminal-ai-builder-preview.webp" alt="Terminal CLI dbot x Preview" width="100%"> |
 | [View full capture](./docs/assets/screenshots/terminal-ai-news-full.webp) | [View full capture](./docs/assets/screenshots/terminal-ai-builder-full.webp) |
 
-| 🐙 GitHub & HN (`dbot gh-hn --fresh`) | 🗽 US Stock & Crypto (`dbot us` & `--full`) |
+| 🐙 GitHub & HN (`dbot gh-hn`) | 🗽 US Stock & Crypto (`dbot us --full`) |
 | :---: | :---: |
-| <img src="./docs/assets/screenshots/terminal-github-hn-preview.webp" alt="Terminal CLI dbot gh-hn --fresh Preview" width="100%"> | <img src="./docs/assets/screenshots/terminal-us-stock-preview.webp" alt="Terminal CLI dbot us Preview" width="100%"> |
-| [View full capture](./docs/assets/screenshots/terminal-github-hn-full.webp) | [View full capture (`dbot us` + `--full`)](./docs/assets/screenshots/terminal-us-stock-full.webp) |
+| <img src="./docs/assets/screenshots/terminal-github-hn-preview.webp" alt="Terminal CLI dbot gh-hn Preview" width="100%"> | <img src="./docs/assets/screenshots/terminal-us-stock-preview.webp" alt="Terminal CLI dbot us --full Preview" width="100%"> |
+| [View full capture](./docs/assets/screenshots/terminal-github-hn-full.webp) | [View full capture (`dbot us --full`)](./docs/assets/screenshots/terminal-us-stock-full.webp) |
 
-| 📋 US Market Headlines (`dbot us-news --fresh`) | 🇨🇳 China A-Share Close (`dbot cn -close --fresh` & `--full`) |
+| 📋 US Market Headlines (`dbot us-news`) | 🌅 🇨🇳 China A-Share Premarket (`dbot cn-pre --full`) |
 | :---: | :---: |
-| <img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="Terminal CLI dbot us-news --fresh Preview" width="100%"> | <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="Terminal CLI dbot cn -close --fresh Preview" width="100%"> |
-| [View full capture](./docs/assets/screenshots/terminal-us-news-full.webp) | [View full capture (`--fresh` + `--full`)](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
+| <img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="Terminal CLI dbot us-news Preview" width="100%"> | <img src="./docs/assets/screenshots/terminal-a-share-premarket-preview.webp" alt="Terminal CLI dbot cn-pre --full Preview" width="100%"> |
+| [View full capture](./docs/assets/screenshots/terminal-us-news-full.webp) | [View full capture (`dbot cn-pre --full`)](./docs/assets/screenshots/terminal-a-share-premarket-full.webp) |
+
+| 🇨🇳 China A-Share Close (`dbot cn -close --fresh` & `--full`) |
+| :---: |
+| <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="Terminal CLI dbot cn -close --fresh Preview" width="56%"> |
+| [View full capture (`--fresh` + `--full`)](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
 
 </details>
 
