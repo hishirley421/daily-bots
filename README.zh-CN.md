@@ -100,10 +100,10 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 | <img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="终端 CLI dbot us-news 预览" width="100%"> | <img src="./docs/assets/screenshots/terminal-a-share-premarket-preview.webp" alt="终端 CLI dbot cn-pre --full 预览" width="100%"> |
 | [查看完整长图](./docs/assets/screenshots/terminal-us-news-full.webp) | [查看完整长图（`dbot cn-pre --full`）](./docs/assets/screenshots/terminal-a-share-premarket-full.webp) |
 
-| 🇨🇳 A 股收盘复盘（`dbot cn -close --fresh` & `--full`） |
+| 🇨🇳 A 股收盘复盘（`dbot cn-close --full`） |
 | :---: |
-| <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="终端 CLI dbot cn -close --fresh 预览" width="56%"> |
-| [查看完整长图（`--fresh` + `--full`）](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
+| <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="终端 CLI dbot cn-close --full 预览" width="56%"> |
+| [查看完整长图（`dbot cn-close --full`）](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
 
 </details>
 

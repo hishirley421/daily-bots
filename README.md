@@ -100,10 +100,10 @@ dbot status                  # Today's run & archive table across all 5 bots (`d
 | <img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="Terminal CLI dbot us-news Preview" width="100%"> | <img src="./docs/assets/screenshots/terminal-a-share-premarket-preview.webp" alt="Terminal CLI dbot cn-pre --full Preview" width="100%"> |
 | [View full capture](./docs/assets/screenshots/terminal-us-news-full.webp) | [View full capture (`dbot cn-pre --full`)](./docs/assets/screenshots/terminal-a-share-premarket-full.webp) |
 
-| 🇨🇳 China A-Share Close (`dbot cn -close --fresh` & `--full`) |
+| 🇨🇳 China A-Share Close (`dbot cn-close --full`) |
 | :---: |
-| <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="Terminal CLI dbot cn -close --fresh Preview" width="56%"> |
-| [View full capture (`--fresh` + `--full`)](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
+| <img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="Terminal CLI dbot cn-close --full Preview" width="56%"> |
+| [View full capture (`dbot cn-close --full`)](./docs/assets/screenshots/terminal-a-share-close-full.webp) |
 
 </details>
 
