@@ -22,7 +22,7 @@ description: 每天 09:00 按 1. AI 产业日报 → 2. X 热点 & AI Builder（
 python3 run.py prefetch ai-daily
 ```
 该命令会同时启动：
-- `ai-news` `fetch`（生成 `AI Daily News Bot/logs/last_context.txt`）
+- `ai-news` `fetch`（生成 `ai-daily-news-bot/logs/last_context.txt`）
 - `ai-builder` `raw-fetch`（原子落盘 `ai-builder-bot/logs/raw_cache.json`，不读账本）
 - `github-hn` `raw-fetch`（原子落盘 `github-hn-bot/logs/raw_cache.json`，含 HN 12 条候选）
 
@@ -36,10 +36,10 @@ python3 run.py prefetch ai-daily
 ### 步骤 1 — 读取预抓取素材
 对照步骤 0 中 `ai-news` 的状态标记决定：
 - `=== SKIP_ALREADY_RAN ===` / `=== SKIP_PROXY ===` / `=== NO_NEWS ===`：记录状态并进入第二部分。
-- `=== FETCH_OK ===`：使用 `read_file` 读取 `AI Daily News Bot/logs/last_context.txt` 与 `AI Daily News Bot/prompt.md`，进入步骤 2。
+- `=== FETCH_OK ===`：使用 `read_file` 读取 `ai-daily-news-bot/logs/last_context.txt` 与 `ai-daily-news-bot/prompt.md`，进入步骤 2。
 
 ### 步骤 2 — 写稿
-按当棒 prompt 写稿，用 `write_file`（`Overwrite: true`）写入 `AI Daily News Bot/logs/report_draft.txt`。
+按当棒 prompt 写稿，用 `write_file`（`Overwrite: true`）写入 `ai-daily-news-bot/logs/report_draft.txt`。
 
 ### 步骤 3 — 发送与核对（即时更新账本 + 后台异步 Notion 归档）
 ```bash

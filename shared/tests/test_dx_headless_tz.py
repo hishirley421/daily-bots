@@ -111,7 +111,7 @@ class TestDbotDemoAndSamples(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "shared").mkdir()
-            (root / "AI Daily News Bot" / "logs").mkdir(parents=True)
+            (root / "ai-daily-news-bot" / "logs").mkdir(parents=True)
             err_buf = io.StringIO()
             with patch.object(run_cli, "_env_for_bot", return_value={}), redirect_stderr(err_buf):
                 rc = run_cli.run_terminal_view("ai", ["--plain"], repo_root=root)
@@ -174,7 +174,7 @@ class TestHeadlessDraftAndAuto(unittest.TestCase):
             self.assertEqual((gh_dir / "logs" / "report_draft.txt").read_text(encoding="utf-8").strip(), "<b>GH_WEEKLY</b>")
 
             # 4. skip-only context is rejected without calling backend
-            ai_dir = root / "AI Daily News Bot"
+            ai_dir = root / "ai-daily-news-bot"
             (ai_dir / "logs").mkdir(parents=True)
             (ai_dir / "prompt.md").write_text("AI_PROMPT", encoding="utf-8")
             (ai_dir / "logs" / "last_context.txt").write_text("=== NO_NEWS ===\n", encoding="utf-8")
@@ -185,7 +185,7 @@ class TestHeadlessDraftAndAuto(unittest.TestCase):
     def test_run_auto_single_bot_and_skip_and_delivery_guard(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            ai_dir = root / "AI Daily News Bot"
+            ai_dir = root / "ai-daily-news-bot"
             (ai_dir / "logs").mkdir(parents=True)
             (ai_dir / "prompt.md").write_text("AI_PROMPT", encoding="utf-8")
 

@@ -36,7 +36,7 @@
 
 | 时间（`UTC+8`） | 栏目 | 终端指令 | 覆盖焦点 | 目录 |
 | :--- | :--- | :--- | :--- | :--- |
-| **`09:00` 第 1 棒** | [🤖 **AI 产业日报**](./AI%20Daily%20News%20Bot/README.md) | `dbot ai` | 全球基础模型、算力基础设施、投融资、政策与机器人（TLDR + 6 源 RSS） | [`AI Daily News Bot/`](./AI%20Daily%20News%20Bot/) |
+| **`09:00` 第 1 棒** | [🤖 **AI 产业日报**](./ai-daily-news-bot/README.md) | `dbot ai` | 全球基础模型、算力基础设施、投融资、政策与机器人（TLDR + 6 源 RSS） | [`ai-daily-news-bot/`](./ai-daily-news-bot/) |
 | **`09:00` 第 2 棒** | [🔥 **X 热点 & AI Builder**](./ai-builder-bot/README.md) | `dbot x` | 公开自建 X List 焦点争论、高赞回复与长文提取（`twitterapi.io`） | [`ai-builder-bot/`](./ai-builder-bot/) |
 | **`09:00` 第 3 棒** | [🐙 **GitHub & HN**](./github-hn-bot/README.md) | `dbot gh-hn` | GitHub 日榜/周榜新星挖掘与 Hacker News Top 8 讨论提炼 | [`github-hn-bot/`](./github-hn-bot/) |
 | **`09:05` 第 1 棒** *（周二至周六）* | [🗽 **美股收盘 & 加密行情**](./us%20stock%20bot/README.md) | `dbot us` / `us-news` | 买方量化美股仪表盘、24h 加密行情、可选分层 AI 自选股与 4–5 星要闻 | [`us stock bot/`](./us%20stock%20bot/) |
@@ -64,7 +64,7 @@ dbot demo us --full          # 离线预览任意频道示例（ai / x / gh-hn /
 dbot us                      # 毫秒级秒读本地最新稿件（0 网络、0 LLM，自动取最新草稿或归档）
 dbot ai --fresh              # 现场抓取并生成最新中文精读稿（遇美股/A 股休市自动零消耗跳过）
 dbot cn -close --full        # 展开状态定档与观察标尺（支持 --plain / --json / --date YYYY-MM-DD / gh --all）
-dbot ai-daily                # 复合联播视图：ai-daily | market | today
+dbot ai-daily                # AI 三合一联播（ai + x + gh-hn）；另支持 `dbot market`（us + us-news + cn）与 `dbot today`（全 5 栏目）
 dbot status                  # 5 个 Bot 今日运行与归档总览（完整指令列表见 `dbot --help`）
 ```
 
@@ -172,7 +172,7 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 | 文档 | 内容说明 |
 | :--- | :--- |
 | [`docs/SETUP.md`](./docs/SETUP.md) · [`.env.example`](./.env.example) | 完整环境变量、Notion 6 字段建表规范、无头 `crontab` 部署、自定义 LLM 适配器与运维命令 |
-| [`shared/README.md`](./shared/README.md) | 共享运行时（`_bot_core`、`_notion`、`quant_utils`、`samples`）、核心工程亮点与 271 Python + 5 JS 离线单测 |
+| [`shared/README.md`](./shared/README.md) | 共享运行时（`_bot_core`、`_notion`、`quant_utils`、`samples`）、核心工程亮点与 275 Python + 5 JS 离线单测 |
 | [`shared/scheduled-tasks/README.md`](./shared/scheduled-tasks/README.md) | 全部 3 条流水线的 `SKILL.md` 调度规范与每周独立 Reviewer 巡检 |
 | [`AGENTS.md`](./AGENTS.md) | 跨 Code Agent 架构铁律、三端渲染契约与推前验证门禁 |
 | [`docs/tv-dashboard.html`](./docs/tv-dashboard.html) · [`docs/cn-dashboard.html`](./docs/cn-dashboard.html) | 可嵌入 Notion 的美股与 A 股交互式行情看板 |

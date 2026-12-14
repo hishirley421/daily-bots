@@ -56,7 +56,7 @@ def _load_github_hn_module():
             sys.modules["sources"] = prev_sources
 
 
-dr = _load_module("char_ai_daily_report", BOTS_DIR / "AI Daily News Bot", "daily_report.py")
+dr = _load_module("char_ai_daily_report", BOTS_DIR / "ai-daily-news-bot", "daily_report.py")
 br = _load_module("char_ai_builder_report", BOTS_DIR / "ai-builder-bot", "builder_report.py")
 ghr = _load_github_hn_module()
 

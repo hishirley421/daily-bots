@@ -19,7 +19,7 @@ import requests
 from bot_registry import BOTS, load_jsonl_rows, notion_status_for_dates
 from env_loader import build_bot_env, read_env_value
 from market_holidays import CN_HOLIDAYS, NYSE_HOLIDAYS, holiday_coverage_warnings
-from report_prefixes import strip_heading_instructions
+from report_prefixes import MARKET_METRIC_LABELS, strip_heading_instructions
 from _notion import NOTION_VERSION
 from _bot_core.exa import EXA_ALLOWED_EFFORTS, _EXA_DEFAULT_EFFORT
 from _bot_core.network import proxy_ok
@@ -126,6 +126,8 @@ _GREEN = "\x1b[32m"
 _RED = "\x1b[31m"
 _BOLD_CYAN = "\x1b[1;36m"
 _BOLD_YELLOW = "\x1b[1;33m"
+_BOLD_MAGENTA = "\x1b[1;35m"
+_BOLD_BLUE = "\x1b[1;94m"
 
 QUICK_COMMAND_ROWS: tuple[tuple[str, str], ...] = (
     ("dbot us", "美股收盘 & 加密行情（核心数据 + 主线 + 领涨/领跌 Top 3）"),
@@ -168,7 +170,7 @@ _ANY_TAG_RE = re.compile(r"<[^>]+>")
 _STANDALONE_BOLD_RE = re.compile(r"^\s*<\s*(?:b|strong)\s*>(.+?)</\s*(?:b|strong)\s*>\s*$", re.I)
 _TITLE_SPLIT_RE = re.compile(r"(?m)^\s*---\s*$")
 _NEWS_HEADING_RE = re.compile(r"(?m)^\s*<b>\s*📋\s*美股要闻")
-_TOP_HEADING_PREFIXES = ("🔭", "🎯", "🚦", "🔥", "❄️", "⚡", "🍰", "🚀", "🔁", "📰", "📋", "📊", "🌅", "🇨🇳", "🐙")
+_TOP_HEADING_PREFIXES = ("🔭", "🎯", "🚦", "🔥", "❄️", "⚡", "🍰", "🚀", "🔁", "📰", "📋", "📊", "🌅", "🇨🇳", "🐙", "🤖", "🇺🇸")
 
 _REQUIRED_NOTION_SCHEMA: dict[str, str] = {
     "标题": "title",
@@ -328,7 +330,7 @@ def _filter_by_sections(
 
     for idx, ln in enumerate(lines):
         heading = _is_top_section_heading(ln)
-        if idx > 0 and heading and not (heading.startswith(("📊", "🌅", "🇨🇳", "🐙", "📋")) and not seen_first_section):
+        if idx > 0 and heading and not (heading.startswith(("📊", "🌅", "🇨🇳", "🐙", "📋", "🤖", "🇺🇸")) and not seen_first_section):
             if cur_heading is not None:
                 sections.append((cur_heading, cur_lines))
             seen_first_section = True
@@ -364,6 +366,51 @@ def _filter_by_sections(
     return re.sub(r"\n{3,}", "\n\n", result)
 
 
+_ANSI_STRIP_RE = re.compile(r"\x1b\]8;;.*?\x1b\\|\x1b\[[0-9;]*m")
+_MARKET_METRIC_PREFIXES = (
+    tuple(
+        f"{icon}{sep}{label}"
+        for icon, labels in MARKET_METRIC_LABELS.items()
+        for label in labels
+        for sep in (" ", "")
+    )
+    + ("🌏 跨资产先导", "🌏跨资产先导", "💰 成交与风格", "💰成交与风格")
+)
+_EMOJI_LABEL_RE = re.compile(
+    r"^(\s*[^a-zA-Z0-9\s<·•●▪\-—\u4e00-\u9fff()（）]+"
+    r"(?:\s+[^a-zA-Z0-9\s<·•●▪\-—\u4e00-\u9fff()（）]+)?\s*)"
+    r"<\s*(?:b|strong)\s*>(.+?)</\s*(?:b|strong)\s*>([：:]?)(.*)$",
+    re.I,
+)
+_NUM_LABEL_RE = re.compile(
+    r"^(\s*\d+\.\s+)<\s*(?:b|strong)\s*>(.+?)</\s*(?:b|strong)\s*>([：:]?)(.*)$",
+    re.I,
+)
+_BULLET_BOLD_LABEL_RE = re.compile(
+    r"^(\s*[·•●▪\-]\s*(?:[^a-zA-Z0-9\s<·•●▪\-—\u4e00-\u9fff()（）]+\s*)?)"
+    r"<\s*(?:b|strong)\s*>(.+?)</\s*(?:b|strong)\s*>"
+    r"(\s*[：:]|\s+[—–]{1,2}\s+|)(.*)$",
+    re.I,
+)
+_BULLET_PLAIN_LABEL_RE = re.compile(
+    r"^(\s*[·•●▪\-]\s+)([^<\x1b：:，,。；;\n]{1,20})(：)(.*)$"
+)
+
+
+def _render_inline_bold(fragment: str, *, color: bool) -> str:
+    def _replace_bold(bm: re.Match) -> str:
+        b_inner = bm.group(2) or ""
+        return f"{_BOLD}{b_inner}{_RESET}" if color else b_inner
+
+    cleaned = _B_TAG_RE.sub(_replace_bold, fragment)
+    cleaned = _ANY_TAG_RE.sub("", cleaned)
+    return html.unescape(cleaned)
+
+
+def _is_market_metric_line(plain_line: str) -> bool:
+    return plain_line.startswith(_MARKET_METRIC_PREFIXES)
+
+
 def render_html_for_terminal(text: str, *, color: bool = True, hyperlinks: bool = True) -> str:
     """将受控 HTML 稿件渲染为带 ANSI 样式与 OSC 8 可点击链接的终端文本（或 --plain 纯文本）。"""
     if not text:
@@ -384,20 +431,85 @@ def render_html_for_terminal(text: str, *, color: bool = True, hyperlinks: bool 
     out = _A_TAG_RE.sub(_replace_anchor, text)
 
     lines_out: list[str] = []
+    prev_kind = ""
     for ln in out.splitlines():
-        m_sec = _STANDALONE_BOLD_RE.match(ln)
-        if m_sec and _is_top_section_heading(ln):
-            inner = strip_heading_instructions(html.unescape(_ANY_TAG_RE.sub("", m_sec.group(1))).strip())
-            lines_out.append(f"{_BOLD_YELLOW}{inner}{_RESET}" if color else inner)
+        if not ln.strip():
+            lines_out.append("")
+            prev_kind = "blank"
             continue
 
-        def _replace_bold(bm: re.Match) -> str:
-            b_inner = bm.group(2) or ""
-            return f"{_BOLD}{b_inner}{_RESET}" if color else b_inner
+        plain_ln = html.unescape(_ANY_TAG_RE.sub("", _ANSI_STRIP_RE.sub("", ln))).strip()
+        m_sec = _STANDALONE_BOLD_RE.match(ln)
+        curr_kind = "text"
 
-        cleaned = _B_TAG_RE.sub(_replace_bold, ln)
-        cleaned = _ANY_TAG_RE.sub("", cleaned)
-        lines_out.append(html.unescape(cleaned))
+        if m_sec and _is_top_section_heading(ln):
+            inner = strip_heading_instructions(html.unescape(_ANY_TAG_RE.sub("", m_sec.group(1))).strip())
+            rendered = f"{_BOLD_YELLOW}{inner}{_RESET}" if color else inner
+            curr_kind = "top_heading"
+        elif m_sec and "\x1b" not in ln and re.match(r"^\d+\.\s+\S", plain_ln):
+            inner = html.unescape(_ANY_TAG_RE.sub("", m_sec.group(1))).strip()
+            rendered = f"{_BOLD_MAGENTA}{inner}{_RESET}" if color else inner
+            curr_kind = "numbered_subhead"
+        else:
+            m_em = _EMOJI_LABEL_RE.match(ln)
+            m_num = _NUM_LABEL_RE.match(ln)
+            m_bul = _BULLET_BOLD_LABEL_RE.match(ln)
+            m_pb = _BULLET_PLAIN_LABEL_RE.match(ln)
+
+            if m_em and "\x1b" not in m_em.group(2) and (m_em.group(3) or m_em.group(2).rstrip().endswith((":", "："))):
+                prefix = html.unescape(_ANY_TAG_RE.sub("", m_em.group(1)))
+                label = html.unescape(_ANY_TAG_RE.sub("", m_em.group(2)))
+                colon = m_em.group(3)
+                rest = _render_inline_bold(m_em.group(4), color=color)
+                hl = f"{label}{colon}"
+                styled_hl = f"{_BOLD_MAGENTA}{hl}{_RESET}" if color else hl
+                rendered = f"{prefix}{styled_hl}{rest}"
+                curr_kind = "metric" if _is_market_metric_line(plain_ln) else "emoji_row"
+            elif m_num and "\x1b" not in m_num.group(2) and (m_num.group(3) or m_num.group(2).rstrip().endswith((":", "："))):
+                num_prefix = m_num.group(1)
+                label = html.unescape(_ANY_TAG_RE.sub("", m_num.group(2)))
+                colon = m_num.group(3)
+                rest = _render_inline_bold(m_num.group(4), color=color)
+                hl = f"{num_prefix}{label}{colon}"
+                styled_hl = f"{_BOLD_MAGENTA}{hl}{_RESET}" if color else hl
+                rendered = f"{styled_hl}{rest}"
+                curr_kind = "numbered"
+            elif m_bul and "\x1b" not in m_bul.group(2) and (m_bul.group(3) or m_bul.group(2).rstrip().endswith((":", "："))):
+                prefix = html.unescape(_ANY_TAG_RE.sub("", m_bul.group(1)))
+                label = html.unescape(_ANY_TAG_RE.sub("", m_bul.group(2)))
+                delim = m_bul.group(3)
+                rest = _render_inline_bold(m_bul.group(4), color=color)
+                if delim.strip() in (":", "：") or label.rstrip().endswith((":", "：")):
+                    hl = f"{label}{delim}"
+                    styled_hl = f"{_BOLD_BLUE}{hl}{_RESET}" if color else hl
+                    rendered = f"{prefix}{styled_hl}{rest}"
+                else:
+                    styled_hl = f"{_BOLD_BLUE}{label}{_RESET}" if color else label
+                    rendered = f"{prefix}{styled_hl}{delim}{rest}"
+                curr_kind = "bullet"
+            elif m_pb and "\x1b" not in m_pb.group(2):
+                prefix = m_pb.group(1)
+                label = m_pb.group(2)
+                colon = m_pb.group(3)
+                rest = _render_inline_bold(m_pb.group(4), color=color)
+                hl = f"{label}{colon}"
+                styled_hl = f"{_BOLD_BLUE}{hl}{_RESET}" if color else hl
+                rendered = f"{prefix}{styled_hl}{rest}"
+                curr_kind = "bullet"
+            else:
+                rendered = _render_inline_bold(ln, color=color)
+                if re.match(r"^\d+\.\s", plain_ln):
+                    curr_kind = "numbered"
+
+        if (
+            (curr_kind == "metric" and prev_kind == "metric")
+            or (prev_kind == "top_heading" and curr_kind in ("numbered_subhead", "numbered"))
+            or (curr_kind == "numbered_subhead" and prev_kind not in ("", "blank", "top_heading"))
+        ):
+            lines_out.append("")
+
+        lines_out.append(rendered)
+        prev_kind = curr_kind
 
     joined = "\n".join(lines_out).strip()
     return re.sub(r"\n{3,}", "\n\n", joined)

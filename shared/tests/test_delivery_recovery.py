@@ -68,7 +68,7 @@ class DeliveryRecoveryTests(unittest.TestCase):
     def test_worker_failure_is_recoverable_without_parent_send_log(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            logs = root / "AI Daily News Bot" / "logs"
+            logs = root / "ai-daily-news-bot" / "logs"
             archive = logs / "archive"
             archive.mkdir(parents=True)
             day = bu.bot_today()
@@ -107,7 +107,7 @@ class DeliveryRecoveryTests(unittest.TestCase):
     def test_clock_skew_tolerance_and_corrupted_delivery_state(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            logs = root / "AI Daily News Bot" / "logs"
+            logs = root / "ai-daily-news-bot" / "logs"
             archive = logs / "archive"
             archive.mkdir(parents=True)
             day = bu.bot_today()

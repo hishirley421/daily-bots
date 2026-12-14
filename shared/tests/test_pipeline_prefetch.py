@@ -666,7 +666,7 @@ class TestPipelinePrefetchAndRender(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             troot = Path(tmp)
-            news_dir = troot / "AI Daily News Bot"
+            news_dir = troot / "ai-daily-news-bot"
             news_dir.mkdir(parents=True)
             (news_dir / "daily_report.py").write_text("# stub\n", encoding="utf-8")
 

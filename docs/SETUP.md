@@ -131,7 +131,7 @@ For cron jobs or custom pipelines outside Antigravity, Claude Code, Codex, Curso
 from pathlib import Path
 from openai import OpenAI  # or google-genai / anthropic
 
-bot_dir = Path("AI Daily News Bot")
+bot_dir = Path("ai-daily-news-bot")
 prompt = (bot_dir / "prompt.md").read_text(encoding="utf-8")
 context = (bot_dir / "logs/last_context.txt").read_text(encoding="utf-8")
 resp = OpenAI().chat.completions.create(

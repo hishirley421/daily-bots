@@ -152,7 +152,7 @@ class TestSecurityRedactionAndParallelBudget(unittest.TestCase):
                 if added and str(bot_dir) in sys.path:
                     sys.path.remove(str(bot_dir))
 
-        daily_mod = _load("test_wb_daily_report", repo_root / "AI Daily News Bot", "daily_report.py")
+        daily_mod = _load("test_wb_daily_report", repo_root / "ai-daily-news-bot", "daily_report.py")
         out_daily = io.StringIO()
         with patch.object(daily_mod, "_PROXY", raw_proxy), \
              patch.object(daily_mod, "_proxy_ok", return_value=False), \

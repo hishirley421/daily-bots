@@ -285,7 +285,7 @@ class TestNotionReconcile(unittest.TestCase):
             root = Path(tmp)
             self._seed_bot(
                 root,
-                "AI Daily News Bot",
+                "ai-daily-news-bot",
                 {"2026-11-14.txt": "AI 日报正文"},
                 [{"ts": "2026-11-14 15:10", "status": "OK", "notion_ok": False}],
             )
@@ -338,7 +338,7 @@ class TestUnifiedRunCliAndHealthCheck(unittest.TestCase):
         today = bot_utils.bot_today()
         with tempfile.TemporaryDirectory() as tmp:
             fake_root = Path(tmp)
-            bot_dir = fake_root / "AI Daily News Bot"
+            bot_dir = fake_root / "ai-daily-news-bot"
             logs_dir = bot_dir / "logs"
             logs_dir.mkdir(parents=True)
             (logs_dir / "run.log").write_text(f"{today} 09:05  [OK]  AI写稿 → 飞书推送成功 | Notion ⚠️\n", encoding="utf-8")
@@ -404,7 +404,7 @@ class TestUnifiedRunCliAndHealthCheck(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             fake_root = Path(tmp)
             (fake_root / "shared").mkdir()
-            bot_dir = fake_root / "AI Daily News Bot"
+            bot_dir = fake_root / "ai-daily-news-bot"
             bot_dir.mkdir()
             (fake_root / ".env").write_text("A=root\nB=root\nC=root\n", encoding="utf-8")
             (fake_root / "shared" / ".env").write_text("B=shared\nC=shared\n", encoding="utf-8")

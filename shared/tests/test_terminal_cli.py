@@ -289,9 +289,9 @@ class TestDraftBackendsAndDoctor(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "shared").mkdir()
-            (root / "AI Daily News Bot").mkdir()
+            (root / "ai-daily-news-bot").mkdir()
             (root / "us stock bot").mkdir()
-            (root / "AI Daily News Bot" / ".env").write_text(
+            (root / "ai-daily-news-bot" / ".env").write_text(
                 "FEISHU_WEBHOOK=https://open.feishu.cn/open-apis/bot/v2/hook/bot-only-secret\n",
                 encoding="utf-8",
             )
@@ -356,7 +356,7 @@ class TestDraftBackendsAndDoctor(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             # 1. Same-day archive bot (ai-news): afternoon --fresh draft overrides morning Option 2 archive
-            ai_logs = root / "AI Daily News Bot" / "logs"
+            ai_logs = root / "ai-daily-news-bot" / "logs"
             ai_arch = ai_logs / "archive"
             ai_arch.mkdir(parents=True)
             morning = datetime(2026, 12, 12, 9, 5)
@@ -549,7 +549,7 @@ class TestDraftBackendsAndDoctor(unittest.TestCase):
             today = datetime(2026, 12, 7, 10, 0)
             for bspec in run_cli.BOTS.values():
                 (root / bspec["dir"] / "logs" / "archive").mkdir(parents=True, exist_ok=True)
-            (root / "AI Daily News Bot" / "logs" / "run.log").write_text(
+            (root / "ai-daily-news-bot" / "logs" / "run.log").write_text(
                 "2026-12-07 09:00 [WARN] 未知告警内容\n", encoding="utf-8"
             )
             (root / "github-hn-bot" / "logs" / "run.log").write_text(
@@ -596,7 +596,7 @@ class TestDraftBackendsAndDoctor(unittest.TestCase):
             self.assertIn("BOT_AGENT_CMD -> agy)", doctor_out)
             self.assertNotIn("/opt/local/bin/agy", doctor_out)
 
-            ai_dir = root / "AI Daily News Bot"
+            ai_dir = root / "ai-daily-news-bot"
             (ai_dir / "logs").mkdir(parents=True)
             with patch.object(run_cli, "_env_for_bot", return_value={"BOT_AGENT_CMD": "fake-cli"}), \
                  patch.object(run_cli, "_run_fetch_captured", return_value=(0, "=== NO_NEWS ===\n", "")), \
@@ -767,7 +767,7 @@ class TestHurdleProgressAndTokenUsage(unittest.TestCase):
     def test_run_terminal_view_fresh_plain_summary_and_json_silence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            ai_dir = root / "AI Daily News Bot"
+            ai_dir = root / "ai-daily-news-bot"
             (ai_dir / "logs").mkdir(parents=True)
             (ai_dir / "prompt.md").write_text("AI PROMPT", encoding="utf-8")
 
@@ -890,7 +890,7 @@ class TestHurdleProgressAndTokenUsage(unittest.TestCase):
             self.assertIn("BOT_AGENT_CMD_COMPOSITE 语法无效", buf_bad.getvalue())
 
             for bdir, pfile in (
-                ("AI Daily News Bot", "prompt.md"),
+                ("ai-daily-news-bot", "prompt.md"),
                 ("ai-builder-bot", "prompt.md"),
                 ("github-hn-bot", "prompt.md"),
             ):
@@ -961,7 +961,7 @@ class TestAuditCliAndSafetyFixes(unittest.TestCase):
     def test_fresh_mode_never_drafts_from_stale_context_on_empty_or_feed_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            bot_dir = root / "AI Daily News Bot"
+            bot_dir = root / "ai-daily-news-bot"
             (bot_dir / "logs").mkdir(parents=True)
             (bot_dir / "prompt.md").write_text("PROMPT", encoding="utf-8")
             (bot_dir / "logs" / "last_context.txt").write_text("STALE_CONTEXT", encoding="utf-8")
@@ -1018,3 +1018,127 @@ class TestAuditCliAndSafetyFixes(unittest.TestCase):
                     run_cli.run_terminal_view("us", ["--raw"], repo_root=root)
             self.assertEqual(ctx_exit.exception.code, 2)
             self.assertFalse(hasattr(term, "format_raw_context"))
+
+    def test_render_html_for_terminal_us_and_cn_color_hierarchy_and_spacing(self):
+        us_sample = (
+            "<b>📊 美股收盘 &amp; 加密行情 · 2026-12-11</b>\n\n"
+            "📈 <b>核心指数</b>：标普 500 7,066 (+0.28%)\n"
+            "🧭 <b>宽度与信用</b>：11 大板块 6 涨 5 跌\n"
+            "📅 <b>Financial Events</b>：当日宏观实际：CPI 0.2%\n"
+            "🍰 <b>AI 自选股</b>：29 只 17 涨 12 跌\n\n"
+            "<b>🔥 领涨/抗跌 Top 3 板块 &amp; ❄️ 领跌 Top 3 板块</b>\n"
+            "<b>1. 通信服务 (XLC) (+1.32%)</b>\n"
+            "· <b>领涨 Top 3</b>：Meta (META) +5.85%\n"
+            "· <b>驱动催化</b>：摩根大通上调评级。\n"
+            "<b>2. 科技 (XLK) (+1.21%)</b>\n"
+            "· <b>领涨 Top 3</b>：博通 (AVGO) +8.72%\n\n"
+            "<b>⚡ 焦点异动个股</b>\n"
+            "· <b>CRWV (-7.24%)</b> — AI 自选股跌幅居首。\n\n"
+            "<b>🍰 AI 自选股明细</b>\n"
+            "⚡ <b>能源层（均值 -2.93%）</b>：<b>CEG</b> 225.93 (-3.10%)\n"
+            "- <a href=\"https://x.com/alice/status/1\"><b>@alice</b></a>：观点补充"
+        )
+        rich_us = term.render_html_for_terminal(us_sample, color=True, hyperlinks=True)
+        self.assertIn(f"{term._BOLD_YELLOW}📊 美股收盘 & 加密行情 · 2026-12-11{term._RESET}", rich_us)
+        self.assertIn(f"📈 {term._BOLD_MAGENTA}核心指数：{term._RESET}标普 500", rich_us)
+        self.assertIn(f"📅 {term._BOLD_MAGENTA}Financial Events：{term._RESET}当日宏观实际", rich_us)
+        self.assertIn(f"⚡ {term._BOLD_MAGENTA}能源层（均值 -2.93%）：{term._RESET}{term._BOLD}CEG{term._RESET}", rich_us)
+        self.assertIn(f"{term._BOLD_MAGENTA}1. 通信服务 (XLC) (+1.32%){term._RESET}", rich_us)
+        self.assertIn(f"{term._BOLD_MAGENTA}2. 科技 (XLK) (+1.21%){term._RESET}", rich_us)
+        self.assertIn(f"· {term._BOLD_BLUE}领涨 Top 3：{term._RESET}Meta", rich_us)
+        self.assertIn(f"· {term._BOLD_BLUE}驱动催化：{term._RESET}摩根大通上调评级。", rich_us)
+        self.assertIn(f"· {term._BOLD_BLUE}CRWV (-7.24%){term._RESET} — AI 自选股跌幅居首。", rich_us)
+        self.assertIn(f"\x1b]8;;https://x.com/alice/status/1\x1b\\{term._BOLD_CYAN}@alice{term._RESET}\x1b]8;;\x1b\\：观点补充", rich_us)
+        # Blank lines between consecutive metric cards, after section heading, and before sector 2
+        self.assertIn("标普 500 7,066 (+0.28%)\n\n🧭 ", rich_us)
+        self.assertIn(f"领跌 Top 3 板块{term._RESET}\n\n{term._BOLD_MAGENTA}1. 通信服务", rich_us)
+        self.assertIn(f"摩根大通上调评级。\n\n{term._BOLD_MAGENTA}2. 科技", rich_us)
+
+        plain_us = term.render_html_for_terminal(us_sample, color=False, hyperlinks=False)
+        self.assertNotIn("\x1b", plain_us)
+        self.assertIn("标普 500 7,066 (+0.28%)\n\n🧭 宽度与信用：", plain_us)
+        self.assertIn("领跌 Top 3 板块\n\n1. 通信服务 (XLC) (+1.32%)", plain_us)
+
+        cn_sample = (
+            "<b>🇨🇳 A股收盘复盘 · 2026-12-08</b>\n\n"
+            "📊 <b>核心指数</b>：上证 3639.59 (+1.08%)\n"
+            "💰 <b>量能与资金</b>：沪深 15,577.4 亿\n\n"
+            "<b>🚦 状态定档与观察标尺（2026-12-09 周三）</b>\n"
+            "· <b>信号灯与 Regime</b>：🟡 震荡分化\n"
+            "· <b>📏 客观价位标尺</b>：\n"
+            "  · 上证：下轨 3481.2 → 现价 3639.6\n"
+            "<b>🤖 补充观察</b>\n"
+            "<b>🇺🇸 海外映射</b>"
+        )
+        rich_cn = term.render_html_for_terminal(cn_sample, color=True, hyperlinks=True)
+        self.assertIn(f"📊 {term._BOLD_MAGENTA}核心指数：{term._RESET}上证", rich_cn)
+        self.assertIn("(+1.08%)\n\n💰 ", rich_cn)
+        self.assertIn(f"· {term._BOLD_BLUE}信号灯与 Regime：{term._RESET}", rich_cn)
+        self.assertIn(f"· {term._BOLD_BLUE}📏 客观价位标尺：{term._RESET}", rich_cn)
+        self.assertIn(f"  · {term._BOLD_BLUE}上证：{term._RESET}下轨 3481.2", rich_cn)
+        self.assertIn(f"{term._BOLD_YELLOW}🤖 补充观察{term._RESET}", rich_cn)
+        self.assertIn(f"{term._BOLD_YELLOW}🇺🇸 海外映射{term._RESET}", rich_cn)
+
+    def test_render_html_for_terminal_gh_hn_heading_spacing_and_no_double_blank_lines(self):
+        compact_gh = (
+            "<b>🐙 GitHub Trending &amp; Hacker News 早报 · 2026-12-13</b>\n\n"
+            "<b>🚀 一、GitHub 今日新星榜（Daily 新面孔）</b>\n"
+            "<b>1.</b> <a href=\"https://github.com/a/b\"><b>a/b</b></a>（工具 · Rust）\n"
+            "介绍正文。\n\n"
+            "<b>📰 二、Hacker News 热榜 Top 8</b>\n"
+            "<b>1.</b> <a href=\"https://example.com/1\"><b>HN 标题</b></a>\n"
+            "讨论正文。"
+        )
+        out_compact = term.render_html_for_terminal(compact_gh, color=False, hyperlinks=False)
+        self.assertIn("🚀 一、GitHub 今日新星榜（Daily 新面孔）\n\n1. a/b", out_compact)
+        self.assertIn("📰 二、Hacker News 热榜 Top 8\n\n1. HN 标题", out_compact)
+        self.assertNotIn("\n\n\n", out_compact)
+
+        spaced_gh = compact_gh.replace(
+            "<b>🚀 一、GitHub 今日新星榜（Daily 新面孔）</b>\n",
+            "<b>🚀 一、GitHub 今日新星榜（Daily 新面孔）</b>\n\n",
+        ).replace(
+            "<b>📰 二、Hacker News 热榜 Top 8</b>\n",
+            "<b>📰 二、Hacker News 热榜 Top 8</b>\n\n",
+        )
+        out_spaced = term.render_html_for_terminal(spaced_gh, color=False, hyperlinks=False)
+        self.assertEqual(out_spaced, out_compact)
+        self.assertNotIn("\n\n\n", out_spaced)
+
+    def test_resolve_bot_ai_daily_news_bot_uses_lowercase_dir_and_legacy_alias(self):
+        k1, s1 = run_cli.resolve_bot("ai-news")
+        k2, s2 = run_cli.resolve_bot("AI Daily News Bot")
+        self.assertEqual(k1, "ai-news")
+        self.assertEqual(k2, "ai-news")
+        self.assertEqual(s1["dir"], "ai-daily-news-bot")
+        self.assertEqual(s2["dir"], "ai-daily-news-bot")
+
+    def test_gh_hn_blank_line_feishu_and_notion_parity(self):
+        import notion_archive as na
+
+        draft = (
+            "<b>🐙 GitHub Trending &amp; Hacker News 早报 · 2026-12-13</b>\n\n"
+            "<b>⚡ 30秒速览</b>\n\n"
+            "- 🛠️ <b>今日新轮子精选</b>：a/b\n\n"
+            "<b>🚀 一、GitHub 今日新星榜（Daily 新面孔）</b>\n\n"
+            "<b>1.</b> <a href=\"https://github.com/a/b\"><b>a/b</b></a>（工具 · Rust）\n"
+            "项目介绍。\n\n"
+            "<b>📰 二、Hacker News 热榜 Top 8</b>\n\n"
+            "<b>1.</b> <a href=\"https://example.com/1\"><b>HN 标题</b></a>\n"
+            "讨论正文。"
+        )
+        lark_lines = bot_utils.html_to_lark_md(bot_utils.sanitize_html(draft))
+        self.assertIn("**🚀 一、GitHub 今日新星榜（Daily 新面孔）**", lark_lines)
+        self.assertIn("**📰 二、Hacker News 热榜 Top 8**", lark_lines)
+        idx_gh = lark_lines.index("**🚀 一、GitHub 今日新星榜（Daily 新面孔）**")
+        self.assertTrue(lark_lines[idx_gh + 1].startswith("**1.** **[a/b](https://github.com/a/b)**"))
+
+        blocks = na.convert_to_blocks(draft, source="🐙 GitHub & HN")
+        types_texts = [
+            (b["type"], "".join(rt["text"]["content"] for rt in b[b["type"]].get("rich_text", [])))
+            for b in blocks
+        ]
+        self.assertIn(("heading_2", "🚀 一、GitHub 今日新星榜（Daily 新面孔）"), types_texts)
+        self.assertIn(("heading_3", "1. a/b（工具 · Rust）"), types_texts)
+        self.assertIn(("heading_2", "📰 二、Hacker News 热榜 Top 8"), types_texts)
+        self.assertIn(("heading_3", "1. HN 标题"), types_texts)

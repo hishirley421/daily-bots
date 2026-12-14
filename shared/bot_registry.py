@@ -13,7 +13,7 @@ from pathlib import Path
 BOTS: dict[str, dict] = {
     "ai-news": {
         "aliases": ("ai-daily-news-bot", "AI Daily News Bot", "news", "ai-daily"),
-        "dir": "AI Daily News Bot",
+        "dir": "ai-daily-news-bot",
         "bot_id": "ai-daily-news-bot",
         "notion_source": "🤖 AI 产业日报",
         "display": "AI Daily News Bot",

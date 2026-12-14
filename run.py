@@ -12,7 +12,7 @@ run.py / dbot — Daily Bots 统一跨平台入口（Windows / macOS / Linux 全
   dbot gh                           GitHub 今日新星榜（--all 附熟面孔）
   dbot hn                           Hacker News 热榜 Top 8
   dbot gh-hn                        GitHub & HN 完整合刊
-  dbot ai-daily | market | today    AI 三合一联播 / 市场联播 / 今日全览
+  dbot ai-daily | market | today    AI 三合一联播 (ai+x+gh-hn) / 市场联播 (us+us-news+cn) / 今日全览
   dbot demo [channel]               0 配置离线预览内置中文示例（默认 ai）
   dbot status                       5 个 Bot 今日运行与归档状态总览
   dbot doctor [--online]            分层检查抓取、写稿、飞书与 Notion 配置

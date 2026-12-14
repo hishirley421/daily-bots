@@ -473,7 +473,7 @@ class TestRunPyHealthLevel1RepairCharacterization(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             fake_root = Path(tmp)
-            logs_dir = fake_root / "AI Daily News Bot" / "logs"
+            logs_dir = fake_root / "ai-daily-news-bot" / "logs"
             logs_dir.mkdir(parents=True)
             log_file = logs_dir / "run.log"
             draft_file = logs_dir / "report_draft.txt"
@@ -513,7 +513,7 @@ class TestRunPyHealthLevel1RepairCharacterization(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             fake_root = Path(tmp)
-            logs_dir = fake_root / "AI Daily News Bot" / "logs"
+            logs_dir = fake_root / "ai-daily-news-bot" / "logs"
             logs_dir.mkdir(parents=True)
             log_file = logs_dir / "run.log"
             draft_file = logs_dir / "report_draft.txt"

@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "shared"))
-sys.path.insert(0, str(REPO_ROOT / "AI Daily News Bot"))
+sys.path.insert(0, str(REPO_ROOT / "ai-daily-news-bot"))
 sys.path.insert(0, str(REPO_ROOT / "ai-builder-bot"))
 
 

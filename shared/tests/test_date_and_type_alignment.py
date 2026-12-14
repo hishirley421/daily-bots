@@ -155,7 +155,7 @@ class TestGithubHnAndAiDailyAlignment(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.gh_mod = _load_module("test_github_hn_report_mod", BOTS_DIR / "github-hn-bot", "github_hn_report.py")
-        cls.daily_mod = _load_module("test_daily_report_mod", BOTS_DIR / "AI Daily News Bot", "daily_report.py")
+        cls.daily_mod = _load_module("test_daily_report_mod", BOTS_DIR / "ai-daily-news-bot", "daily_report.py")
 
     def test_github_hn_since_override_and_fetch_meta_alignment(self):
         with tempfile.TemporaryDirectory() as tmp:

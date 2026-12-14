@@ -36,7 +36,7 @@ Pipelines run sequentially in **`BOT_TZ`** (default **`Asia/Shanghai` / `UTC+8`*
 
 | Schedule (`UTC+8`) | Channel | CLI | Focus | Directory |
 | :--- | :--- | :--- | :--- | :--- |
-| **`09:00` Stage 1** | [🤖 **AI Industry News**](./AI%20Daily%20News%20Bot/README.md) | `dbot ai` | Global foundation models, compute, funding, policy & robotics (TLDR + 6 RSS) | [`AI Daily News Bot/`](./AI%20Daily%20News%20Bot/) |
+| **`09:00` Stage 1** | [🤖 **AI Industry News**](./ai-daily-news-bot/README.md) | `dbot ai` | Global foundation models, compute, funding, policy & robotics (TLDR + 6 RSS) | [`ai-daily-news-bot/`](./ai-daily-news-bot/) |
 | **`09:00` Stage 2** | [🔥 **X Hotspots & AI Builder**](./ai-builder-bot/README.md) | `dbot x` | Curated public X List debates, top replies & long-form posts (`twitterapi.io`) | [`ai-builder-bot/`](./ai-builder-bot/) |
 | **`09:00` Stage 3** | [🐙 **GitHub & HN**](./github-hn-bot/README.md) | `dbot gh-hn` | GitHub Daily/Weekly new trending repos & Hacker News Top 8 discussions | [`github-hn-bot/`](./github-hn-bot/) |
 | **`09:05` Stage 1** *(Tue–Sat)* | [🗽 **US Stock & Crypto Close**](./us%20stock%20bot/README.md) | `dbot us` / `us-news` | Quant US market dashboard, 24h crypto, optional AI watchlist & 4–5★ headlines | [`us stock bot/`](./us%20stock%20bot/) |
@@ -64,7 +64,7 @@ dbot demo us --full          # Preview any built-in sample offline (ai / x / gh-
 dbot us                      # Instant local read (0 network, 0 LLM; picks newest local draft or archive)
 dbot ai --fresh              # Live fetch + Chinese draft in terminal (skips market holidays automatically)
 dbot cn -close --full        # Expand status ruler & details (--plain, --json, --date YYYY-MM-DD, gh --all)
-dbot ai-daily                # Composite batch views: ai-daily | market | today
+dbot ai-daily                # AI 3-in-1 (ai + x + gh-hn); also `dbot market` (us + us-news + cn) & `dbot today` (all 5 bots)
 dbot status                  # Today's run & archive table across all 5 bots (`dbot --help` for full list)
 ```
 
@@ -172,7 +172,7 @@ dbot status                  # Today's run & archive table across all 5 bots (`d
 | Document | What's Inside |
 | :--- | :--- |
 | [`docs/SETUP.md`](./docs/SETUP.md) · [`.env.example`](./.env.example) | Full env reference, Notion 6-property schema, headless `crontab` guide, custom LLM adapter & ops commands |
-| [`shared/README.md`](./shared/README.md) | Shared runtime (`_bot_core`, `_notion`, `quant_utils`, `samples`), engineering highlights & 271 Python + 5 JS offline tests |
+| [`shared/README.md`](./shared/README.md) | Shared runtime (`_bot_core`, `_notion`, `quant_utils`, `samples`), engineering highlights & 275 Python + 5 JS offline tests |
 | [`shared/scheduled-tasks/README.md`](./shared/scheduled-tasks/README.md) | `SKILL.md` agent scheduling specs for all 3 pipelines + weekly Reviewer audit |
 | [`AGENTS.md`](./AGENTS.md) | Cross-agent architecture invariants, rendering contract & pre-push verification gate |
 | [`docs/tv-dashboard.html`](./docs/tv-dashboard.html) · [`docs/cn-dashboard.html`](./docs/cn-dashboard.html) | Interactive US & China market chart embeds for Notion pages |
