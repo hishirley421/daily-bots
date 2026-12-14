@@ -503,7 +503,7 @@ def render_html_for_terminal(text: str, *, color: bool = True, hyperlinks: bool 
 
         if (
             (curr_kind == "metric" and prev_kind == "metric")
-            or (prev_kind == "top_heading" and curr_kind in ("numbered_subhead", "numbered"))
+            or prev_kind == "top_heading"
             or (curr_kind == "numbered_subhead" and prev_kind not in ("", "blank", "top_heading"))
         ):
             lines_out.append("")

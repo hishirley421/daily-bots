@@ -1049,10 +1049,12 @@ class TestAuditCliAndSafetyFixes(unittest.TestCase):
         self.assertIn(f"· {term._BOLD_BLUE}驱动催化：{term._RESET}摩根大通上调评级。", rich_us)
         self.assertIn(f"· {term._BOLD_BLUE}CRWV (-7.24%){term._RESET} — AI 自选股跌幅居首。", rich_us)
         self.assertIn(f"\x1b]8;;https://x.com/alice/status/1\x1b\\{term._BOLD_CYAN}@alice{term._RESET}\x1b]8;;\x1b\\：观点补充", rich_us)
-        # Blank lines between consecutive metric cards, after section heading, and before sector 2
+        # Blank lines between consecutive metric cards, after top headings, and before sector 2
         self.assertIn("标普 500 7,066 (+0.28%)\n\n🧭 ", rich_us)
         self.assertIn(f"领跌 Top 3 板块{term._RESET}\n\n{term._BOLD_MAGENTA}1. 通信服务", rich_us)
         self.assertIn(f"摩根大通上调评级。\n\n{term._BOLD_MAGENTA}2. 科技", rich_us)
+        self.assertIn(f"⚡ 焦点异动个股{term._RESET}\n\n· {term._BOLD_BLUE}CRWV (-7.24%)", rich_us)
+        self.assertIn(f"🍰 AI 自选股明细{term._RESET}\n\n⚡ {term._BOLD_MAGENTA}能源层", rich_us)
 
         plain_us = term.render_html_for_terminal(us_sample, color=False, hyperlinks=False)
         self.assertNotIn("\x1b", plain_us)
@@ -1074,6 +1076,7 @@ class TestAuditCliAndSafetyFixes(unittest.TestCase):
         self.assertIn(f"📊 {term._BOLD_MAGENTA}核心指数：{term._RESET}上证", rich_cn)
         self.assertIn("(+1.08%)\n\n💰 ", rich_cn)
         self.assertIn(f"· {term._BOLD_BLUE}信号灯与 Regime：{term._RESET}", rich_cn)
+        self.assertIn(f"🚦 状态定档与观察标尺（2026-12-09 周三）{term._RESET}\n\n· {term._BOLD_BLUE}信号灯与 Regime：", rich_cn)
         self.assertIn(f"· {term._BOLD_BLUE}📏 客观价位标尺：{term._RESET}", rich_cn)
         self.assertIn(f"  · {term._BOLD_BLUE}上证：{term._RESET}下轨 3481.2", rich_cn)
         self.assertIn(f"{term._BOLD_YELLOW}🤖 补充观察{term._RESET}", rich_cn)
@@ -1085,12 +1088,15 @@ class TestAuditCliAndSafetyFixes(unittest.TestCase):
             "<b>🚀 一、GitHub 今日新星榜（Daily 新面孔）</b>\n"
             "<b>1.</b> <a href=\"https://github.com/a/b\"><b>a/b</b></a>（工具 · Rust）\n"
             "介绍正文。\n\n"
+            "<b>🔥 持续霸榜（本周反复上榜常客）</b>\n"
+            "· <a href=\"https://github.com/c/d\"><b>c/d</b></a>（Python）—— 常客说明。\n\n"
             "<b>📰 二、Hacker News 热榜 Top 8</b>\n"
             "<b>1.</b> <a href=\"https://example.com/1\"><b>HN 标题</b></a>\n"
             "讨论正文。"
         )
         out_compact = term.render_html_for_terminal(compact_gh, color=False, hyperlinks=False)
         self.assertIn("🚀 一、GitHub 今日新星榜（Daily 新面孔）\n\n1. a/b", out_compact)
+        self.assertIn("🔥 持续霸榜（本周反复上榜常客）\n\n· c/d", out_compact)
         self.assertIn("📰 二、Hacker News 热榜 Top 8\n\n1. HN 标题", out_compact)
         self.assertNotIn("\n\n\n", out_compact)
 
