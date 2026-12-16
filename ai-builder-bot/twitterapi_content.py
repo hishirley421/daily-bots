@@ -23,19 +23,119 @@ _SKIP_EXT_HOSTS = (
 _SKIP_EXT_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".pdf", ".zip")
 
 
+_THREAD_CUE_RE = re.compile(
+    r"(?:(?:^|[\s(])1/\d*\b|🧵|\ba\s+thread\b|\bthread\s*[:👇↓]|[👇↓]\s*$)",
+    re.IGNORECASE,
+)
+
+
 def _twitterapi_url_pairs(tweet_obj: dict) -> list[tuple[str, str]]:
-    """提取 twitterapi.io 推文 entities.urls 中的 (tco_url, expanded_url) 对。"""
-    entities = tweet_obj.get("entities") or {}
-    urls = entities.get("urls") or []
+    """提取 twitterapi.io 推文 entities.urls（含 note_tweet / extended_tweet）中的 (tco_url, expanded_url) 对。"""
+    entity_containers: list[dict] = []
+    for key in ("entities", "extendedEntities", "extended_entities"):
+        ent = tweet_obj.get(key)
+        if isinstance(ent, dict):
+            entity_containers.append(ent)
+    for note_key in ("note_tweet", "noteTweet"):
+        note = tweet_obj.get(note_key)
+        if isinstance(note, dict):
+            res = note.get("note_tweet_results") or note.get("noteTweetResults")
+            if isinstance(res, dict) and isinstance(res.get("result"), dict):
+                note = res["result"]
+            for ek in ("entity_set", "entitySet", "entities"):
+                ent = note.get(ek)
+                if isinstance(ent, dict):
+                    entity_containers.append(ent)
+    for ext_key in ("extended_tweet", "extendedTweet"):
+        ext = tweet_obj.get(ext_key)
+        if isinstance(ext, dict) and isinstance(ext.get("entities"), dict):
+            entity_containers.append(ext["entities"])
+
     pairs: list[tuple[str, str]] = []
-    for u in urls:
-        if not isinstance(u, dict):
+    seen: set[tuple[str, str]] = set()
+    for ent in entity_containers:
+        urls = ent.get("urls") or []
+        if not isinstance(urls, list):
             continue
-        tco = (u.get("url") or "").strip()
-        dest = (u.get("expanded_url") or u.get("expandedUrl") or "").strip()
-        if tco or dest:
-            pairs.append((tco, dest))
+        for u in urls:
+            if not isinstance(u, dict):
+                continue
+            tco = (u.get("url") or "").strip()
+            dest = (u.get("expanded_url") or u.get("expandedUrl") or "").strip()
+            if (tco or dest) and (tco, dest) not in seen:
+                seen.add((tco, dest))
+                pairs.append((tco, dest))
     return pairs
+
+
+def _extract_note_tweet_text(tweet_obj: dict) -> str:
+    """提取 note_tweet / extended_tweet 中的完整长帖文本（若存在）。"""
+    candidates: list[str] = []
+    for note_key in ("note_tweet", "noteTweet"):
+        note = tweet_obj.get(note_key)
+        if isinstance(note, str) and note.strip():
+            candidates.append(note.strip())
+        elif isinstance(note, dict):
+            res = note.get("note_tweet_results") or note.get("noteTweetResults")
+            if isinstance(res, dict) and isinstance(res.get("result"), dict):
+                res_txt = res["result"].get("text")
+                if isinstance(res_txt, str) and res_txt.strip():
+                    candidates.append(res_txt.strip())
+            for fk in ("text", "fullText", "full_text"):
+                val = note.get(fk)
+                if isinstance(val, str) and val.strip():
+                    candidates.append(val.strip())
+    for ext_key in ("extended_tweet", "extendedTweet"):
+        ext = tweet_obj.get(ext_key)
+        if isinstance(ext, dict):
+            for fk in ("full_text", "fullText", "text"):
+                val = ext.get(fk)
+                if isinstance(val, str) and val.strip():
+                    candidates.append(val.strip())
+    return max(candidates, key=len) if candidates else ""
+
+
+def _extract_tweet_raw_text_twitterapi(tweet_obj: dict) -> str:
+    """选取推文对象中最完整的正文（优先 note_tweet / extended_tweet / fullText）。"""
+    if not isinstance(tweet_obj, dict):
+        return ""
+    candidates: list[str] = []
+    note_txt = _extract_note_tweet_text(tweet_obj)
+    if note_txt:
+        candidates.append(note_txt)
+    for fk in ("fullText", "full_text", "text"):
+        val = tweet_obj.get(fk)
+        if isinstance(val, str) and val.strip():
+            candidates.append(val.strip())
+    return max(candidates, key=len) if candidates else ""
+
+
+def _looks_truncated_tweet_twitterapi(tweet_obj: dict) -> bool:
+    """判断列表流返回的推文是否疑似为被 280 字截断的 Note Tweet / 长帖，需要二次回查全文。"""
+    if not isinstance(tweet_obj, dict) or _has_x_article_twitterapi(tweet_obj):
+        return False
+    note_txt = _extract_note_tweet_text(tweet_obj)
+    if len(note_txt) > 300:
+        return False
+    raw = _extract_tweet_raw_text_twitterapi(tweet_obj)
+    cleaned = _TCO_RE.sub("", raw).strip()
+    if not cleaned:
+        return False
+    explicit_note = bool(
+        tweet_obj.get("isNoteTweet")
+        or tweet_obj.get("is_note_tweet")
+        or tweet_obj.get("truncated")
+    )
+    if explicit_note and len(cleaned) <= 320:
+        return True
+    if (cleaned.endswith("…") or cleaned.endswith("...")) and 200 <= len(cleaned) <= 310:
+        return True
+    return False
+
+
+def _looks_like_thread_start(text: str) -> bool:
+    """识别带有明显长线程信号（1/、🧵、thread:、👇 等）的首帖。"""
+    return bool(_THREAD_CUE_RE.search(text or ""))
 
 
 def _expand_text_twitterapi(raw_text: str, url_pairs: list[tuple[str, str]], *, strip_x_article: bool = False) -> str:
@@ -88,36 +188,88 @@ def _has_x_article_twitterapi(tweet_obj: dict) -> bool:
     return False
 
 
-def _extract_article_text_twitterapi(article_obj: dict | None) -> tuple[str, str]:
-    """从 twitterapi.io 的 article 对象提取 (title, full_text)。"""
+def _collect_article_blocks(items: object) -> list[str]:
+    """从 contents / blocks / body / sections / paragraphs 等块列表中提取段落文本。"""
+    if not isinstance(items, list):
+        return []
+    paras: list[str] = []
+    for blk in items:
+        if isinstance(blk, str):
+            t = blk.strip()
+            if t:
+                paras.append(t)
+        elif isinstance(blk, dict):
+            heading = (blk.get("heading") or blk.get("title") or "").strip()
+            if heading:
+                paras.append(heading)
+            for fk in ("text", "content", "markdown", "value"):
+                val = blk.get(fk)
+                if isinstance(val, str) and val.strip():
+                    paras.append(val.strip())
+                    break
+            for nested_key in ("blocks", "contents", "paragraphs", "children"):
+                nested = blk.get(nested_key)
+                if isinstance(nested, list):
+                    paras.extend(_collect_article_blocks(nested))
+            body_val = blk.get("body")
+            if isinstance(body_val, str) and body_val.strip():
+                paras.append(body_val.strip())
+            elif isinstance(body_val, list):
+                paras.extend(_collect_article_blocks(body_val))
+    return paras
+
+
+def _extract_article_body_only_twitterapi(article_obj: dict | None) -> tuple[str, str]:
+    """仅提取 X Article 的正式正文块/正文文本（不回退到 preview_text 导语）。"""
     if not isinstance(article_obj, dict):
         return "", ""
     title = (article_obj.get("title") or "").strip()
     paras: list[str] = []
-    contents = article_obj.get("contents")
-    if isinstance(contents, list):
-        for blk in contents:
-            if isinstance(blk, dict):
-                t = (blk.get("text") or "").strip()
-                if t:
-                    paras.append(t)
-            elif isinstance(blk, str) and blk.strip():
-                paras.append(blk.strip())
+    for list_key in ("contents", "blocks", "paragraphs", "sections"):
+        paras = _collect_article_blocks(article_obj.get(list_key))
+        if paras:
+            break
     if not paras:
         cs = article_obj.get("contentState") or article_obj.get("content_state")
-        blocks = cs.get("blocks") if isinstance(cs, dict) else None
-        if isinstance(blocks, list):
-            for blk in blocks:
-                if isinstance(blk, dict):
-                    t = (blk.get("text") or "").strip()
-                    if t:
-                        paras.append(t)
+        if isinstance(cs, dict):
+            paras = _collect_article_blocks(cs.get("blocks"))
+    if not paras:
+        body_val = article_obj.get("body")
+        if isinstance(body_val, list):
+            paras = _collect_article_blocks(body_val)
+        elif isinstance(body_val, str) and body_val.strip():
+            return title, body_val.strip()
     if paras:
         return title, "\n".join(paras)
+    for fk in ("fullText", "full_text", "text", "markdown"):
+        val = article_obj.get(fk)
+        if isinstance(val, str) and val.strip():
+            return title, val.strip()
+    return title, ""
+
+
+def _has_complete_article_body_twitterapi(article_obj: dict | None, *, min_chars: int = 800) -> bool:
+    """判断列表内嵌的 article 对象是否已含完整正文（而非短导语/前两段截断）。"""
+    if not isinstance(article_obj, dict):
+        return False
+    _, body = _extract_article_body_only_twitterapi(article_obj)
+    if not body:
+        return False
+    preview = (article_obj.get("preview_text") or article_obj.get("previewText") or "").strip()
+    if preview and body.strip() == preview:
+        return False
+    return len(body) >= min_chars
+
+
+def _extract_article_text_twitterapi(article_obj: dict | None) -> tuple[str, str]:
+    """从 twitterapi.io 的 article 对象提取 (title, full_text)。"""
+    if not isinstance(article_obj, dict):
+        return "", ""
+    title, body = _extract_article_body_only_twitterapi(article_obj)
+    if body:
+        return title, body
     fallback = (
-        article_obj.get("body")
-        or article_obj.get("text")
-        or article_obj.get("preview_text")
+        article_obj.get("preview_text")
         or article_obj.get("previewText")
         or ""
     )
@@ -128,7 +280,7 @@ def _format_tweet_text_twitterapi(tweet_obj: dict) -> str:
     has_art = _has_x_article_twitterapi(tweet_obj)
     art = tweet_obj.get("article") if isinstance(tweet_obj.get("article"), dict) else None
     text = _expand_text_twitterapi(
-        tweet_obj.get("text") or tweet_obj.get("fullText") or "",
+        _extract_tweet_raw_text_twitterapi(tweet_obj),
         _twitterapi_url_pairs(tweet_obj),
         strip_x_article=has_art,
     )
@@ -154,10 +306,10 @@ def _format_tweet_text_twitterapi(tweet_obj: dict) -> str:
         if not q_url and q_user != "unknown" and q_id:
             q_url = f"https://x.com/{q_user}/status/{q_id}"
         q_text = _expand_text_twitterapi(
-            qt.get("text") or qt.get("fullText") or "",
+            _extract_tweet_raw_text_twitterapi(qt),
             _twitterapi_url_pairs(qt),
             strip_x_article=_has_x_article_twitterapi(qt),
-        ).replace("\n", " ").strip()[:280]
+        ).replace("\n", " ").strip()[:600]
         if q_text or q_url:
             text = f"{text}\n[引用 @{q_user} ({q_url})]: {q_text}".strip()
     return text

@@ -363,10 +363,11 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
                 "quotes": 1,
                 "heat_score": 200 - idx,
                 "isQuote": False,
-                "has_article": idx == 0,
-                "article_title": "Long Art" if idx == 0 else "",
-                "article_full_text": ("A" * 5000) if idx == 0 else "",
-                "ext_excerpts": [("https://example.com/blog", "B" * 3000)] if idx == 1 else [],
+                "has_article": idx in (0, 2),
+                "article_title": "Full Long Art" if idx == 0 else ("Huge Art" if idx == 2 else ""),
+                "article_full_text": ("A" * 12000) if idx == 0 else (("C" * 35000) if idx == 2 else ""),
+                "ext_excerpts": [("https://example.com/blog", "B" * 6000)] if idx == 1 else [],
+                "thread_parts": [{"id": "9001", "text": "Part 2 of the builder thread", "url": "https://x.com/builder0/status/9001"}] if idx == 0 else [],
                 "top_replies": [],
                 "is_repeat_ext": False,
                 "is_icymi": False,
@@ -384,18 +385,225 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
             "dropped_cluster": 0,
             "dropped_cap": 0,
             "enriched_replies": 0,
-            "enriched_articles": 1,
+            "enriched_articles": 2,
             "enriched_blogs": 1,
+            "enriched_threads": 1,
             "fetched_at": datetime(2026, 12, 2, 1, 0, tzinfo=timezone.utc),
         }
         ctx = br._format_context(rows, stats)
         self.assertIn("--- 40. @builder39", ctx)
         self.assertNotIn("--- 41. @builder40", ctx)
         self.assertIn("其余 5 条低热度推文已省略", ctx)
-        self.assertIn("A" * 3500, ctx)
-        self.assertNotIn("A" * 3501, ctx)
-        self.assertIn("B" * 1500, ctx)
-        self.assertNotIn("B" * 1501, ctx)
+        # 12k X Article is preserved completely without old 3500-char cutoff
+        self.assertIn("A" * 12000, ctx)
+        # Oversized 35k X Article caps at 30000 and emits an explicit warning instead of silent truncation
+        self.assertIn("C" * 30000, ctx)
+        self.assertNotIn("C" * 30001, ctx)
+        self.assertIn("原文共 35000 字符，已按 BUILDER_ARTICLE_MAX_CHARS=30000 截断", ctx)
+        # External blog excerpt cap raised to 4000
+        self.assertIn("B" * 4000, ctx)
+        self.assertNotIn("B" * 4001, ctx)
+        # Stitched author self-thread renders cleanly
+        self.assertIn("[作者长线程续篇（共 1 条，已按时间拼接）]:", ctx)
+        self.assertIn("(2) Part 2 of the builder thread", ctx)
+        # Setting BUILDER_ARTICLE_MAX_CHARS=0 disables truncation completely
+        with patch.object(br, "_ARTICLE_EXCERPT_CHARS", 0):
+            ctx_unbounded = br._format_context(rows[:3], stats)
+        self.assertIn("C" * 35000, ctx_unbounded)
+        self.assertNotIn("已按 BUILDER_ARTICLE_MAX_CHARS", ctx_unbounded)
+
+    def test_long_x_article_partial_inline_fetches_full_body_and_supports_body_blocks(self):
+        import twitterapi_content as tc
+
+        # Structured `body` list + sections parsing
+        art_title, art_text = tc._extract_article_text_twitterapi({
+            "title": "Harness Architecture",
+            "body": [
+                {"heading": "Part 1", "text": "First deep paragraph."},
+                {"paragraphs": ["Second deep paragraph.", "Third deep paragraph."]},
+            ],
+        })
+        self.assertEqual(art_title, "Harness Architecture")
+        self.assertIn("Part 1", art_text)
+        self.assertIn("Third deep paragraph.", art_text)
+
+        # Short inline teaser (<800 chars) MUST still trigger /twitter/article to avoid 2-paragraph truncation
+        now_utc = datetime.now(timezone.utc)
+        fresh_iso = (now_utc - timedelta(hours=1)).isoformat()
+        full_body = "Long technical section. " * 400  # ~9600 chars (> old 3500 limit)
+        list_resp = MagicMock(status_code=200)
+        list_resp.json.return_value = {
+            "tweets": [
+                {
+                    "id": "2001",
+                    "createdAt": fresh_iso,
+                    "text": "Published my deep dive on agent harnesses",
+                    "likeCount": 500,
+                    "replyCount": 2,
+                    "retweetCount": 40,
+                    "quoteCount": 5,
+                    "author": {"userName": "writer", "name": "Writer"},
+                    "article": {
+                        "title": "Agent Harnesses",
+                        "contents": [{"text": "Only teaser paragraph one."}, {"text": "Only teaser paragraph two."}],
+                    },
+                    "entities": {"urls": []},
+                }
+            ],
+            "has_next_page": False,
+        }
+        with patch.object(br, "_twitterapi_get", return_value=list_resp), \
+             patch.object(br, "_fetch_twitterapi_article", return_value=("Agent Harnesses", full_body)) as mock_art:
+            rows, stats = br._fetch_x_list_twitterapi(123, set(), api_key="fake-key", enrich_details=True)
+
+        mock_art.assert_called_once_with("2001", "fake-key")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["article_full_text"], full_body.strip())
+        self.assertEqual(rows[0]["article_total_chars"], len(full_body.strip()))
+        self.assertFalse(rows[0]["article_truncated"])
+        self.assertEqual(stats["enriched_articles"], 1)
+
+    def test_note_tweet_hydration_and_self_thread_stitching_keep_community_replies_clean(self):
+        now_utc = datetime.now(timezone.utc)
+        t1_iso = (now_utc - timedelta(hours=2)).isoformat()
+        t2_iso = (now_utc - timedelta(hours=1, minutes=58)).isoformat()
+        t3_iso = (now_utc - timedelta(hours=1, minutes=56)).isoformat()
+
+        truncated_prefix = ("Deep architecture notes on inference scheduling and KV cache partitioning " * 4)[:265] + "…"
+        full_note_text = (
+            "Deep architecture notes on inference scheduling and KV cache partitioning across multi-node GPU clusters. "
+            "When prefill and decode pools share memory pressure, head-of-line blocking spikes tail latency by 3.4x under bursty agent loops. "
+            "By isolating KV prefix routing per tenant and prefetching paged attention blocks asynchronously, we cut p99 tail latency breakdowns by 61%. "
+            "Full benchmark details and ablation study are published at https://t.co/kv1 with reproducible scripts."
+        )
+
+        list_resp = MagicMock(status_code=200)
+        list_resp.json.return_value = {
+            "tweets": [
+                # Truncated Note Tweet in list timeline
+                {
+                    "id": "3001",
+                    "conversationId": "3001",
+                    "createdAt": t1_iso,
+                    "text": truncated_prefix,
+                    "isNoteTweet": True,
+                    "likeCount": 420,
+                    "replyCount": 2,
+                    "retweetCount": 30,
+                    "quoteCount": 4,
+                    "author": {"userName": "alice", "name": "Alice"},
+                    "entities": {"urls": []},
+                },
+                # Multi-tweet author self-thread: root + 2 self-replies in list stream
+                {
+                    "id": "4001",
+                    "conversationId": "4001",
+                    "createdAt": t1_iso,
+                    "text": "1/4 We rebuilt our agent evaluation harness from scratch. Thread 👇",
+                    "likeCount": 600,
+                    "replyCount": 25,
+                    "retweetCount": 50,
+                    "quoteCount": 10,
+                    "author": {"userName": "bob", "name": "Bob"},
+                    "entities": {"urls": []},
+                },
+                {
+                    "id": "4002",
+                    "conversationId": "4001",
+                    "createdAt": t2_iso,
+                    "isReply": True,
+                    "inReplyToId": "4001",
+                    "inReplyToUsername": "bob",
+                    "text": "2/4 First lesson: deterministic sandboxes cut flaky eval variance by 70%.",
+                    "likeCount": 180,
+                    "replyCount": 3,
+                    "retweetCount": 12,
+                    "quoteCount": 1,
+                    "author": {"userName": "bob", "name": "Bob"},
+                    "entities": {"urls": []},
+                },
+                {
+                    "id": "4003",
+                    "conversationId": "4001",
+                    "createdAt": t3_iso,
+                    "isReply": True,
+                    "inReplyToId": "4002",
+                    "inReplyToUsername": "bob",
+                    "text": "3/4 Second lesson: score intermediate tool invariants instead of final string match.",
+                    "likeCount": 160,
+                    "replyCount": 2,
+                    "retweetCount": 10,
+                    "quoteCount": 0,
+                    "author": {"userName": "bob", "name": "Bob"},
+                    "entities": {"urls": []},
+                },
+            ],
+            "has_next_page": False,
+        }
+
+        hydrated_payload = {
+            "3001": {
+                "id": "3001",
+                "note_tweet": {
+                    "note_tweet_results": {
+                        "result": {"text": full_note_text}
+                    }
+                },
+                "entities": {
+                    "urls": [{"url": "https://t.co/kv1", "expanded_url": "https://alice.dev/kv-cache-deep-dive"}]
+                },
+            }
+        }
+        thread_extra = [
+            {
+                "id": "4004",
+                "text": "4/4 Code and benchmark traces are open-sourced for anyone to verify.",
+                "url": "https://x.com/bob/status/4004",
+                "createdAt": (now_utc - timedelta(hours=1, minutes=54)).isoformat(),
+                "ext_urls": [],
+            }
+        ]
+        raw_top_replies = [
+            {
+                "id": "4002",
+                "handle": "bob",
+                "name": "Bob",
+                "likes": 180,
+                "replies": 3,
+                "is_author": True,
+                "text": "2/4 First lesson: deterministic sandboxes cut flaky eval variance by 70%.",
+                "url": "https://x.com/bob/status/4002",
+            },
+            {
+                "id": "4099",
+                "handle": "critic",
+                "name": "Critic",
+                "likes": 95,
+                "replies": 8,
+                "is_author": False,
+                "text": "How do you prevent reward hacking on tool invariants when prompts drift?",
+                "url": "https://x.com/critic/status/4099",
+            },
+        ]
+
+        with patch.object(br, "_twitterapi_get", return_value=list_resp), \
+             patch.object(br, "_fetch_tweets_by_ids", return_value=hydrated_payload) as mock_hydrate, \
+             patch.object(br, "_fetch_author_self_thread", return_value=thread_extra) as mock_thread, \
+             patch.object(br, "_fetch_tweet_top_replies", return_value=raw_top_replies), \
+             patch.object(br, "fetch_article_text", return_value="KV cache ablation writeup " * 10):
+            rows, stats = br._fetch_x_list_twitterapi(123, set(), api_key="fake-key", enrich_details=True)
+
+        mock_hydrate.assert_called_once()
+        mock_thread.assert_called_once()
+        # Self-replies 4002 & 4003 were stitched onto 4001 instead of competing as separate posts
+        by_id = {str(r["id"]): r for r in rows}
+        self.assertEqual(set(by_id.keys()), {"3001", "4001"})
+        self.assertIn("p99 tail latency breakdowns", by_id["3001"]["text"])
+        self.assertEqual(stats["hydrated_long_tweets"], 1)
+        self.assertEqual([p["id"] for p in by_id["4001"]["thread_parts"]], ["4002", "4003", "4004"])
+        self.assertEqual(stats["enriched_threads"], 1)
+        # Thread tweet 4002 was deduplicated out of top_replies, leaving clean community critique 4099
+        self.assertEqual([r["handle"] for r in by_id["4001"]["top_replies"]], ["critic"])
 
     def test_quality_funnel_filters_low_signal_and_exempts_links_articles_cjk(self):
         raw = [

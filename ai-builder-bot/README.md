@@ -28,8 +28,9 @@ flowchart LR
   - Applies a 4-stage funnel before context formatting: (1) drops empty quote-tweets/short cheerleading chatter while exempting links, X Articles, and dense CJK posts; (2) collapses same-author self-quotes / duplicate episode links and caps cross-author quotes of the same target URL at 2; (3) caps each builder at `BUILDER_PER_ACCOUNT_CAP=2` tweets per run; (4) selects up to `BUILDER_MAX_CONTEXT_TWEETS=40` context entries and 12 reply-fetch candidates breadth-first (guaranteeing 1 non-stale post per active builder before allocating 2nd slots), deduplicated against `daily_topic_ledger.json` + 7-day `logs/sent_urls.json`.
   - Concurrently fetches ad-filtered Relevance top replies via `/twitter/tweet/replies/v2` (requires `isReply` & matching `conversationId`, caps author self-replies at 1 so external community voices always surface).
 - **Full-Text Enrichment**:
-  - Automatically detects X Articles and fetches complete article bodies via `/twitter/article`.
-  - Concurrently fetches external engineering blog posts / docs referenced in tweets via `shared/bot_utils.fetch_article_text`.
+  - Automatically detects X Articles (including teaser/short-inline stubs) and fetches complete article bodies via `/twitter/article` (default `BUILDER_ARTICLE_MAX_CHARS=30000`, `0` = unlimited, explicit truncation warning if ever exceeded).
+  - Batch-hydrates truncated X Premium Note Tweets via `/twitter/tweets` and stitches multi-tweet author self-threads (1/N → N/N) from the list stream + `/twitter/tweet/thread_context` without counting continuations against per-builder quotas.
+  - Concurrently fetches external engineering blog posts / docs referenced in tweets via `shared/bot_utils.fetch_article_text` (`BUILDER_EXT_BLOG_MAX_CHARS=4000`).
 
 ---
 
@@ -82,4 +83,4 @@ dbot x
 - `twitterapi_content.py` — X Article (`/twitter/article`), tweet detail, and external blog body extraction helpers
 - `prompt.md` — Editorial spec (HN-style high-like/high-reply threads, title links directly to primary tweet, comment debates + optional `⚡ 短讯雷达`)
 - **Required Env Vars**: `TWITTERAPI_IO_KEY`, `X_LIST_ID` (`FEISHU_WEBHOOK` required for Feishu delivery; optional under `dbot` / `--local-only`)
-- **Optional Env Vars**: `BUILDER_WINDOW_H` (`24`), `BUILDER_PER_ACCOUNT_CAP` (`2`), `BUILDER_MAX_CONTEXT_TWEETS` (`40`), `BUILDER_LIST_SCAN_LIMIT` (`300`), `BUILDER_INCLUDE_REPLIES` (`0`), `FEISHU_SECRET`, `NOTION_ARCHIVE_API_KEY`, `NOTION_ARCHIVE_DATABASE_ID`, `HTTPS_PROXY`.
+- **Optional Env Vars**: `BUILDER_WINDOW_H` (`24`), `BUILDER_PER_ACCOUNT_CAP` (`2`), `BUILDER_MAX_CONTEXT_TWEETS` (`40`), `BUILDER_LIST_SCAN_LIMIT` (`300`), `BUILDER_INCLUDE_REPLIES` (`0`), `BUILDER_ARTICLE_MAX_CHARS` (`30000`, `0`=unlimited), `BUILDER_ARTICLE_FETCH_LIMIT` (`12`), `BUILDER_EXT_BLOG_MAX_CHARS` (`4000`), `BUILDER_SELF_THREAD_MAX_TWEETS` (`10`), `BUILDER_THREAD_FETCH_LIMIT` (`6`), `FEISHU_SECRET`, `NOTION_ARCHIVE_API_KEY`, `NOTION_ARCHIVE_DATABASE_ID`, `HTTPS_PROXY`.

@@ -40,7 +40,11 @@ from twitterapi_content import (
     _twitterapi_url_pairs,
     _expand_text_twitterapi,
     _extract_ext_urls_twitterapi,
+    _extract_tweet_raw_text_twitterapi,
+    _looks_truncated_tweet_twitterapi,
+    _looks_like_thread_start,
     _has_x_article_twitterapi,
+    _has_complete_article_body_twitterapi,
     _extract_article_text_twitterapi,
     _format_tweet_text_twitterapi,
 )
@@ -77,8 +81,12 @@ WINDOW_H = int(os.getenv("BUILDER_WINDOW_H", "24"))
 LIST_SCAN_LIMIT = int(os.getenv("BUILDER_LIST_SCAN_LIMIT", "300"))
 INCLUDE_REPLIES = os.getenv("BUILDER_INCLUDE_REPLIES", "0") == "1"
 MAX_CONTEXT_TWEETS = int(os.getenv("BUILDER_MAX_CONTEXT_TWEETS", "40"))
-_ARTICLE_EXCERPT_CHARS = 3500
-_EXT_BLOG_EXCERPT_CHARS = 1500
+# X Article 默认保留完整全文（30000 字符上限，设为 0 表示不截断；超限时显式标注）
+_ARTICLE_EXCERPT_CHARS = int(os.getenv("BUILDER_ARTICLE_MAX_CHARS", "30000"))
+_ARTICLE_FETCH_LIMIT = int(os.getenv("BUILDER_ARTICLE_FETCH_LIMIT", "12"))
+_EXT_BLOG_EXCERPT_CHARS = int(os.getenv("BUILDER_EXT_BLOG_MAX_CHARS", "4000"))
+_SELF_THREAD_MAX_TWEETS = int(os.getenv("BUILDER_SELF_THREAD_MAX_TWEETS", "10"))
+_THREAD_FETCH_LIMIT = int(os.getenv("BUILDER_THREAD_FETCH_LIMIT", "6"))
 
 FEISHU_WEBHOOK = os.getenv("FEISHU_WEBHOOK", "")
 
@@ -102,6 +110,8 @@ def _load_plist_env_if_needed() -> None:
     shell env > bot/.env > plist > shared/.env > repo/.env。"""
     global _PROXY, FEISHU_WEBHOOK, PER_BUILDER_CAP, WINDOW_H, LIST_SCAN_LIMIT, INCLUDE_REPLIES, MAX_CONTEXT_TWEETS
     global _TOP_REPLY_FETCH_LIMIT, _TOP_REPLY_MIN_REPLIES
+    global _ARTICLE_EXCERPT_CHARS, _ARTICLE_FETCH_LIMIT, _EXT_BLOG_EXCERPT_CHARS
+    global _SELF_THREAD_MAX_TWEETS, _THREAD_FETCH_LIMIT
     merged = build_bot_env(BASE, "ai-builder-bot", repo_root=BASE.parent)
     for k, v in merged.items():
         if k not in os.environ:
@@ -115,6 +125,11 @@ def _load_plist_env_if_needed() -> None:
     MAX_CONTEXT_TWEETS = int(os.getenv("BUILDER_MAX_CONTEXT_TWEETS", str(MAX_CONTEXT_TWEETS)))
     _TOP_REPLY_FETCH_LIMIT = int(os.getenv("BUILDER_REPLY_THREADS", str(_TOP_REPLY_FETCH_LIMIT)))
     _TOP_REPLY_MIN_REPLIES = int(os.getenv("BUILDER_MIN_REPLIES_FOR_COMMENTS", str(_TOP_REPLY_MIN_REPLIES)))
+    _ARTICLE_EXCERPT_CHARS = int(os.getenv("BUILDER_ARTICLE_MAX_CHARS", str(_ARTICLE_EXCERPT_CHARS)))
+    _ARTICLE_FETCH_LIMIT = int(os.getenv("BUILDER_ARTICLE_FETCH_LIMIT", str(_ARTICLE_FETCH_LIMIT)))
+    _EXT_BLOG_EXCERPT_CHARS = int(os.getenv("BUILDER_EXT_BLOG_MAX_CHARS", str(_EXT_BLOG_EXCERPT_CHARS)))
+    _SELF_THREAD_MAX_TWEETS = int(os.getenv("BUILDER_SELF_THREAD_MAX_TWEETS", str(_SELF_THREAD_MAX_TWEETS)))
+    _THREAD_FETCH_LIMIT = int(os.getenv("BUILDER_THREAD_FETCH_LIMIT", str(_THREAD_FETCH_LIMIT)))
 
 
 def _iso(s: str):
@@ -457,6 +472,175 @@ def _pick_diverse_reply_candidates(
     return picked
 
 
+def _clip_article_text(text: str, *, limit: int | None = None) -> tuple[str, int, bool]:
+    """按上限裁剪 X Article 正文（limit <= 0 表示保留全文），返回 (文本, 原文总字符数, 是否截断)。"""
+    raw = (text or "").strip()
+    total = len(raw)
+    eff_limit = _ARTICLE_EXCERPT_CHARS if limit is None else int(limit)
+    if eff_limit > 0 and total > eff_limit:
+        return raw[:eff_limit], total, True
+    return raw, total, False
+
+
+def _fetch_tweets_by_ids(tweet_ids: list[str], api_key: str) -> dict[str, dict]:
+    """批量调用 /twitter/tweets 回查疑似被列表流截断的 Note Tweet / 长帖完整正文。"""
+    clean_ids = [str(tid).strip() for tid in tweet_ids if str(tid).strip()]
+    if not clean_ids:
+        return {}
+    out: dict[str, dict] = {}
+    for start in range(0, len(clean_ids), 20):
+        batch = clean_ids[start : start + 20]
+        try:
+            resp = _twitterapi_get(
+                "/twitter/tweets",
+                params={"tweet_ids": ",".join(batch)},
+                api_key=api_key,
+                timeout=20,
+                max_attempts=2,
+            )
+            if resp.status_code >= 400:
+                continue
+            payload = resp.json()
+        except Exception as exc:
+            print(
+                f"  [WARN] 批量补全长帖失败 ({len(batch)} 条): {redact_secrets(str(exc))}",
+                file=sys.stderr,
+            )
+            continue
+        tweets = (
+            (payload.get("tweets") or payload.get("data") or [])
+            if isinstance(payload, dict)
+            else (payload if isinstance(payload, list) else [])
+        )
+        for item in tweets:
+            if not isinstance(item, dict):
+                continue
+            tid = str(item.get("id") or "").strip()
+            if tid:
+                out[tid] = item
+    return out
+
+
+def _thread_part_sort_key(part: dict) -> tuple[str, int, str]:
+    pid = str(part.get("id") or "")
+    return (
+        str(part.get("createdAt") or ""),
+        int(pid) if pid.isdigit() else 0,
+        pid,
+    )
+
+
+def _merge_thread_parts(
+    existing: list[dict],
+    incoming: list[dict],
+    *,
+    root_id: str,
+    max_parts: int | None = None,
+) -> list[dict]:
+    """按时间顺序合并并去重作者自回复长线程续篇。"""
+    cap = _SELF_THREAD_MAX_TWEETS if max_parts is None else max(0, int(max_parts))
+    if cap <= 0:
+        return []
+    by_id: dict[str, dict] = {}
+    for part in list(existing or []) + list(incoming or []):
+        if not isinstance(part, dict):
+            continue
+        pid = str(part.get("id") or "").strip()
+        txt = (part.get("text") or "").strip()
+        if not pid or pid == str(root_id).strip() or not txt:
+            continue
+        prev = by_id.get(pid)
+        if prev is None or len(txt) > len(str(prev.get("text") or "")):
+            by_id[pid] = {
+                "id": pid,
+                "text": txt,
+                "url": str(part.get("url") or "").strip(),
+                "createdAt": str(part.get("createdAt") or "").strip(),
+                "ext_urls": list(part.get("ext_urls") or []),
+            }
+    merged = sorted(by_id.values(), key=_thread_part_sort_key)
+    return merged[:cap]
+
+
+def _fetch_author_self_thread(
+    tweet_id: str,
+    root_handle: str,
+    api_key: str,
+    *,
+    conversation_id: str | None = None,
+    max_parts: int | None = None,
+) -> list[dict]:
+    """调用 /twitter/tweet/thread_context 补全作者连发长线程（1/N → N/N）。"""
+    resp = _twitterapi_get(
+        "/twitter/tweet/thread_context",
+        params={"tweetId": str(tweet_id)},
+        api_key=api_key,
+        timeout=18,
+        max_attempts=2,
+    )
+    if resp.status_code >= 400:
+        return []
+    payload = resp.json()
+    raw_tweets = (
+        (payload.get("tweets") or payload.get("data") or [])
+        if isinstance(payload, dict)
+        else (payload if isinstance(payload, list) else [])
+    )
+    root_id_s = str(tweet_id).strip()
+    expected_conv = str(conversation_id or tweet_id).strip()
+    root_handle_l = (root_handle or "").strip().lower()
+    if not root_handle_l:
+        return []
+
+    same_author_items: list[dict] = []
+    for item in raw_tweets:
+        if not isinstance(item, dict):
+            continue
+        rid = str(item.get("id") or "").strip()
+        if not rid or rid == root_id_s:
+            continue
+        author = item.get("author") or {}
+        handle = (author.get("userName") or author.get("username") or "").lstrip("@").strip()
+        if handle.lower() != root_handle_l:
+            continue
+        conv_id = str(item.get("conversationId") or "").strip()
+        if conv_id and conv_id not in (root_id_s, expected_conv):
+            continue
+        reply_to_user = (item.get("inReplyToUsername") or "").lstrip("@").strip().lower()
+        if reply_to_user and reply_to_user != root_handle_l:
+            continue
+        same_author_items.append(item)
+
+    same_author_items.sort(
+        key=lambda t: (
+            str(t.get("createdAt") or ""),
+            int(str(t.get("id"))) if str(t.get("id") or "").isdigit() else 0,
+        )
+    )
+    chain_ids: set[str] = {root_id_s}
+    parts: list[dict] = []
+    for item in same_author_items:
+        rid = str(item.get("id") or "").strip()
+        parent_id = str(item.get("inReplyToId") or "").strip()
+        if parent_id and parent_id not in chain_ids:
+            continue
+        txt = _format_tweet_text_twitterapi(item).strip()
+        if not txt:
+            continue
+        chain_ids.add(rid)
+        author = item.get("author") or {}
+        handle = (author.get("userName") or author.get("username") or root_handle).lstrip("@").strip()
+        t_dt = _iso(str(item.get("createdAt") or ""))
+        parts.append({
+            "id": rid,
+            "text": txt,
+            "url": f"https://x.com/{handle}/status/{rid}",
+            "createdAt": t_dt.astimezone(timezone.utc).isoformat() if t_dt else str(item.get("createdAt") or ""),
+            "ext_urls": _extract_ext_urls_twitterapi(item),
+        })
+    return _merge_thread_parts([], parts, root_id=root_id_s, max_parts=max_parts)
+
+
 def _fetch_tweet_top_replies(
     tweet_id: str,
     root_handle: str,
@@ -464,6 +648,7 @@ def _fetch_tweet_top_replies(
     *,
     max_replies: int = 4,
     conversation_id: str | None = None,
+    exclude_ids: set[str] | None = None,
 ) -> list[dict]:
     """通过 twitterapi.io /twitter/tweet/replies/v2 (Relevance) 拉取高赞/高价值评论区交锋。"""
     resp = _twitterapi_get(
@@ -478,7 +663,7 @@ def _fetch_tweet_top_replies(
     payload = resp.json()
     raw_replies = (payload.get("tweets") or payload.get("replies") or []) if isinstance(payload, dict) else []
     cleaned: list[dict] = []
-    seen_ids: set[str] = {str(tweet_id)}
+    seen_ids: set[str] = {str(tweet_id)} | {str(x).strip() for x in (exclude_ids or set()) if str(x).strip()}
     for item in raw_replies:
         if not isinstance(item, dict):
             continue
@@ -498,7 +683,7 @@ def _fetch_tweet_top_replies(
         if not handle:
             continue
         txt = _expand_text_twitterapi(
-            item.get("text") or item.get("fullText") or "",
+            _extract_tweet_raw_text_twitterapi(item),
             _twitterapi_url_pairs(item),
         )
         # 剥掉开头的连续 @mention，衡量真实评论信息量
@@ -510,12 +695,13 @@ def _fetch_tweet_top_replies(
         is_author_self = handle.lower() == (root_handle or "").lower()
         r_score = likes * 3 + reps * 5 + (60 if is_author_self else 0) + min(len(body_no_mentions), 160) // 4
         cleaned.append({
+            "id": rid,
             "handle": handle,
             "name": (author.get("name") or handle).strip(),
             "likes": likes,
             "replies": reps,
             "is_author": is_author_self,
-            "text": body_no_mentions.replace("\n", " ")[:320],
+            "text": body_no_mentions.replace("\n", " ")[:400],
             "url": f"https://x.com/{handle}/status/{rid}",
             "_score": r_score,
         })
@@ -542,14 +728,20 @@ def _fetch_twitterapi_article(tweet_id: str, api_key: str) -> tuple[str, str]:
         "/twitter/article",
         params={"tweet_id": str(tweet_id)},
         api_key=api_key,
-        timeout=20,
+        timeout=25,
         max_attempts=3,
     )
     resp.raise_for_status()
     payload = resp.json()
-    art = payload.get("article") if isinstance(payload, dict) else None
-    if not isinstance(art, dict) and isinstance(payload, dict) and (payload.get("contents") or payload.get("title")):
-        art = payload
+    art = None
+    if isinstance(payload, dict):
+        for key in ("article", "data"):
+            cand = payload.get(key)
+            if isinstance(cand, dict) and cand:
+                art = cand
+                break
+        if art is None and any(payload.get(k) for k in ("contents", "contentState", "content_state", "body", "blocks", "title")):
+            art = payload
     return _extract_article_text_twitterapi(art)
 
 
@@ -568,6 +760,7 @@ def _fetch_x_list_twitterapi(
     since_ts = int(cutoff.timestamp())
 
     by_author: dict[str, list[dict]] = {}
+    self_replies_by_conv: dict[str, list[dict]] = {}
     seen_in_run: set[str] = set()
     seen_cursors: set[str] = set()
     dropped_rt = dropped_reply = dropped_old = dropped_dup = 0
@@ -623,7 +816,7 @@ def _fetch_x_list_twitterapi(
                 continue
             old_streak = 0
 
-            raw_text = (t.get("text") or t.get("fullText") or "").strip()
+            raw_text = _extract_tweet_raw_text_twitterapi(t)
             if t.get("retweeted_tweet") or t.get("retweetedTweet") or raw_text.startswith("RT @"):
                 dropped_rt += 1
                 continue
@@ -634,11 +827,11 @@ def _fetch_x_list_twitterapi(
                 continue
 
             is_reply = bool(t.get("isReply") or t.get("inReplyToId"))
-            if not INCLUDE_REPLIES and is_reply:
-                reply_user = (t.get("inReplyToUsername") or "").lstrip("@").strip()
-                if reply_user.lower() != handle.lower():
-                    dropped_reply += 1
-                    continue
+            reply_user = (t.get("inReplyToUsername") or "").lstrip("@").strip()
+            is_self_reply = is_reply and bool(reply_user) and reply_user.lower() == handle.lower()
+            if not INCLUDE_REPLIES and is_reply and not is_self_reply:
+                dropped_reply += 1
+                continue
 
             t_id = str(t.get("id") or "").strip()
             if not t_id:
@@ -657,11 +850,11 @@ def _fetch_x_list_twitterapi(
             has_art = _has_x_article_twitterapi(t)
             art_obj = t.get("article") if isinstance(t.get("article"), dict) else None
             art_title = (art_obj.get("title") or "").strip() if art_obj else ""
-            art_cs = art_obj.get("contentState") if isinstance(art_obj, dict) else None
-            if not isinstance(art_cs, dict) and isinstance(art_obj, dict):
-                art_cs = art_obj.get("content_state")
-            art_has_blocks = bool(art_obj and (art_obj.get("contents") or (isinstance(art_cs, dict) and art_cs.get("blocks"))))
-            _, initial_full = _extract_article_text_twitterapi(art_obj) if art_has_blocks else ("", "")
+            art_complete = _has_complete_article_body_twitterapi(art_obj)
+            _, initial_raw = _extract_article_text_twitterapi(art_obj) if art_obj else ("", "")
+            initial_full, initial_total, initial_trunc = (
+                _clip_article_text(initial_raw) if art_complete else ("", 0, False)
+            )
 
             formatted_text = _format_tweet_text_twitterapi(t)
             ext_urls = _extract_ext_urls_twitterapi(t)
@@ -678,10 +871,11 @@ def _fetch_x_list_twitterapi(
                 qt_url and url_key(qt_url) in sent_before
             )
             is_icymi = bool(_ICYMI_RE.search(formatted_text))
+            conv_id = str(t.get("conversationId") or t_id).strip()
 
             row_obj = {
                 "id": int(t_id) if t_id.isdigit() else t_id,
-                "conversation_id": str(t.get("conversationId") or t_id).strip(),
+                "conversation_id": conv_id,
                 "handle": handle,
                 "name": (author.get("name") or handle).strip(),
                 "bio": (author.get("description") or "").replace("\n", " ").strip()[:80],
@@ -695,16 +889,24 @@ def _fetch_x_list_twitterapi(
                 "isQuote": bool(t.get("quoted_tweet") or t.get("quotedTweet")),
                 "has_article": has_art,
                 "article_title": art_title,
-                "article_full_text": initial_full[:_ARTICLE_EXCERPT_CHARS] if art_has_blocks else "",
+                "article_full_text": initial_full,
+                "article_total_chars": initial_total,
+                "article_truncated": initial_trunc,
                 "ext_urls": ext_urls,
                 "qt_url": qt_url,
                 "ext_excerpts": [],
+                "thread_parts": [],
                 "top_replies": [],
                 "is_repeat_ext": is_repeat_ext,
                 "is_icymi": is_icymi,
+                "_needs_hydrate": _looks_truncated_tweet_twitterapi(t),
+                "_article_complete": art_complete,
             }
             row_obj["heat_score"] = _calc_discussion_heat(row_obj)
-            by_author.setdefault(handle, []).append(row_obj)
+            if is_self_reply and conv_id and conv_id != t_id:
+                self_replies_by_conv.setdefault(conv_id, []).append(row_obj)
+            else:
+                by_author.setdefault(handle, []).append(row_obj)
 
         if stop_early:
             break
@@ -715,6 +917,57 @@ def _fetch_x_list_twitterapi(
             break
         seen_cursors.add(next_cursor)
         cursor = next_cursor
+
+    # 将列表流中已抓到的同作者连发自回复先零成本拼接到原主帖，避免被单作者配额拆散或截断
+    root_by_conv: dict[str, dict] = {}
+    for handle_rows in by_author.values():
+        for r in handle_rows:
+            cid = str(r.get("conversation_id") or r.get("id") or "").strip()
+            if cid and cid not in root_by_conv:
+                root_by_conv[cid] = r
+
+    for conv_id, self_rows in self_replies_by_conv.items():
+        root = root_by_conv.get(conv_id)
+        if root is not None:
+            root_hl = str(root.get("handle") or "").strip().lower()
+            matching = [sr for sr in self_rows if str(sr.get("handle") or "").strip().lower() == root_hl]
+            orphans = [sr for sr in self_rows if str(sr.get("handle") or "").strip().lower() != root_hl]
+            if matching:
+                root["thread_parts"] = _merge_thread_parts(
+                    root.get("thread_parts") or [],
+                    [
+                        {
+                            "id": str(sr["id"]),
+                            "text": sr["text"],
+                            "url": sr["url"],
+                            "createdAt": sr["createdAt"],
+                            "ext_urls": sr.get("ext_urls") or [],
+                        }
+                        for sr in matching
+                    ],
+                    root_id=str(root["id"]),
+                )
+                seen_ext_root = {url_key(u) for u in (root.get("ext_urls") or []) if url_key(u)}
+                for sr in matching:
+                    for eu in sr.get("ext_urls") or []:
+                        uk = url_key(eu)
+                        if uk and uk not in seen_ext_root:
+                            seen_ext_root.add(uk)
+                            root["ext_urls"].append(eu)
+                    if sr.get("has_article") and not root.get("has_article"):
+                        root["has_article"] = True
+                        root["article_title"] = sr.get("article_title") or root.get("article_title", "")
+                        if sr.get("article_full_text"):
+                            root["article_full_text"] = sr["article_full_text"]
+                            root["article_total_chars"] = sr.get("article_total_chars", len(sr["article_full_text"]))
+                            root["article_truncated"] = bool(sr.get("article_truncated"))
+                            root["_article_complete"] = bool(sr.get("_article_complete"))
+            for sr in orphans:
+                by_author.setdefault(sr["handle"], []).append(sr)
+        else:
+            # 主帖不在窗口内（例如作者续更旧帖）：保留到候选池以免丢失信号
+            for sr in self_rows:
+                by_author.setdefault(sr["handle"], []).append(sr)
 
     candidates: list[dict] = []
     for handle_rows in by_author.values():
@@ -730,8 +983,56 @@ def _fetch_x_list_twitterapi(
     enriched_articles = 0
     enriched_blogs = 0
     enriched_replies = 0
+    enriched_threads = 0
+    hydrated_long_tweets = 0
     if enrich_details and rows:
-        article_rows = [r for r in rows if r.get("has_article") and not r.get("article_full_text")][:6]
+        # 1. 先批量补全疑似被列表流截断的 Note Tweet / 长帖（最多 1 次批量请求）
+        hydrate_rows = [r for r in rows if r.get("_needs_hydrate")][:20]
+        if hydrate_rows:
+            hydrated_map = _fetch_tweets_by_ids([str(r["id"]) for r in hydrate_rows], api_key)
+            for r in hydrate_rows:
+                full_obj = hydrated_map.get(str(r["id"]))
+                if not full_obj:
+                    continue
+                old_text = str(r.get("text") or "")
+                new_text = _format_tweet_text_twitterapi(full_obj)
+                if new_text and (
+                    len(new_text) > len(old_text)
+                    or (old_text.rstrip().endswith(("…", "...")) and not new_text.rstrip().endswith(("…", "...")))
+                ):
+                    r["text"] = new_text
+                    hydrated_long_tweets += 1
+                seen_eu = {url_key(u) for u in (r.get("ext_urls") or []) if url_key(u)}
+                for eu in _extract_ext_urls_twitterapi(full_obj):
+                    uk = url_key(eu)
+                    if uk and uk not in seen_eu:
+                        seen_eu.add(uk)
+                        r["ext_urls"].append(eu)
+                if _has_x_article_twitterapi(full_obj) and not r.get("has_article"):
+                    r["has_article"] = True
+                    art_o = full_obj.get("article") if isinstance(full_obj.get("article"), dict) else None
+                    if art_o:
+                        r["article_title"] = (art_o.get("title") or "").strip() or r.get("article_title", "")
+                        if _has_complete_article_body_twitterapi(art_o):
+                            _, body_raw = _extract_article_text_twitterapi(art_o)
+                            clipped, total_c, is_trunc = _clip_article_text(body_raw)
+                            r["article_full_text"] = clipped
+                            r["article_total_chars"] = total_c
+                            r["article_truncated"] = is_trunc
+                            r["_article_complete"] = True
+
+        # 2. 并发深抓：X Article 完整正文 + 作者长线程续篇 + 高赞评论交锋 + 外链技术博客
+        article_rows = [
+            r for r in rows if r.get("has_article") and not r.get("_article_complete")
+        ][:_ARTICLE_FETCH_LIMIT]
+
+        thread_candidates = [
+            r for r in rows
+            if not r.get("is_repeat_ext")
+            and not r.get("is_icymi")
+            and (_looks_like_thread_start(str(r.get("text") or "")) or bool(r.get("thread_parts")))
+            and (int(r.get("replies") or 0) >= 1 or bool(r.get("thread_parts")))
+        ][:_THREAD_FETCH_LIMIT]
 
         # 参照 HN 抓取评论区高赞回复：广度优先保障每位活跃 builder 先占 1 槽，余量再补第 2 槽
         reply_candidates = _pick_diverse_reply_candidates(
@@ -755,12 +1056,21 @@ def _fetch_x_list_twitterapi(
             if len(ext_tasks) >= 8:
                 break
 
-        if article_rows or reply_candidates or ext_tasks:
+        if article_rows or thread_candidates or reply_candidates or ext_tasks:
             twitter_sem = threading.Semaphore(5)
 
             def _fetch_article_limited(row_obj: dict):
                 with twitter_sem:
                     return _fetch_twitterapi_article(str(row_obj["id"]), api_key)
+
+            def _fetch_thread_limited(row_obj: dict):
+                with twitter_sem:
+                    return _fetch_author_self_thread(
+                        str(row_obj["id"]),
+                        row_obj["handle"],
+                        api_key,
+                        conversation_id=str(row_obj.get("conversation_id") or row_obj["id"]),
+                    )
 
             def _fetch_replies_limited(row_obj: dict):
                 with twitter_sem:
@@ -776,6 +1086,7 @@ def _fetch_x_list_twitterapi(
 
             tasks: list[tuple[str, dict, str]] = (
                 [("article", r, "") for r in article_rows]
+                + [("thread", r, "") for r in thread_candidates]
                 + [("replies", r, "") for r in reply_candidates]
                 + [("ext", r, u) for r, u in ext_tasks]
             )
@@ -784,6 +1095,8 @@ def _fetch_x_list_twitterapi(
                 kind, row_obj, ext_u = task
                 if kind == "article":
                     return _fetch_article_limited(row_obj)
+                if kind == "thread":
+                    return _fetch_thread_limited(row_obj)
                 if kind == "replies":
                     return _fetch_replies_limited(row_obj)
                 return _fetch_ext_blog(ext_u)
@@ -792,6 +1105,8 @@ def _fetch_x_list_twitterapi(
                 kind, row_obj, _ = task
                 if kind == "article":
                     print(f"  [WARN] 拉取 X Article 详情失败 ({row_obj['url']}): {redact_secrets(str(exc))}", file=sys.stderr)
+                elif kind == "thread":
+                    print(f"  [WARN] 拉取作者长线程失败 ({row_obj['url']}): {redact_secrets(str(exc))}", file=sys.stderr)
                 elif kind == "replies":
                     print(f"  [WARN] 拉取高赞评论失败 ({row_obj['url']}): {redact_secrets(str(exc))}", file=sys.stderr)
 
@@ -799,28 +1114,56 @@ def _fetch_x_list_twitterapi(
                 _run_enrich_task,
                 tasks,
                 max_workers=8,
-                total_timeout=45,
+                total_timeout=50,
                 default=None,
                 on_error=_on_enrich_err,
             )
+            pending_replies: list[tuple[dict, list[dict]]] = []
             for (kind, row_obj, ext_u), res in zip(tasks, enrich_results):
                 if not res:
                     continue
                 if kind == "article":
                     a_title, full_art = res
                     if full_art:
-                        row_obj["article_full_text"] = full_art[:_ARTICLE_EXCERPT_CHARS]
+                        best_art = full_art if len(full_art) >= len(str(row_obj.get("article_full_text") or "")) else str(row_obj["article_full_text"])
+                        clipped, total_c, is_trunc = _clip_article_text(best_art)
+                        row_obj["article_full_text"] = clipped
+                        row_obj["article_total_chars"] = total_c
+                        row_obj["article_truncated"] = is_trunc
                         if a_title and not row_obj.get("article_title"):
                             row_obj["article_title"] = a_title
-                        enriched_articles += 1
+                elif kind == "thread":
+                    row_obj["thread_parts"] = _merge_thread_parts(
+                        row_obj.get("thread_parts") or [],
+                        res,
+                        root_id=str(row_obj["id"]),
+                    )
                 elif kind == "replies":
-                    row_obj["top_replies"] = res
-                    enriched_replies += 1
+                    pending_replies.append((row_obj, res))
                 else:
                     txt = str(res).strip()
                     if txt:
                         row_obj["ext_excerpts"].append((ext_u, txt))
                         enriched_blogs += 1
+
+            # 线程先合入后再剔除 top_replies 中与作者线程重复的条，保持社区评论区纯净
+            for row_obj, reps in pending_replies:
+                thread_ids = {str(p.get("id") or "") for p in (row_obj.get("thread_parts") or []) if p.get("id")}
+                thread_urls = {url_key(str(p.get("url") or "")) for p in (row_obj.get("thread_parts") or []) if p.get("url")}
+                filtered_reps = [
+                    rep for rep in reps
+                    if str(rep.get("id") or "") not in thread_ids
+                    and url_key(str(rep.get("url") or "")) not in thread_urls
+                ]
+                if filtered_reps:
+                    row_obj["top_replies"] = filtered_reps
+                    enriched_replies += 1
+
+    enriched_articles = sum(1 for r in rows if r.get("has_article") and r.get("article_full_text"))
+    enriched_threads = sum(1 for r in rows if r.get("thread_parts"))
+    for r in rows:
+        r.pop("_needs_hydrate", None)
+        r.pop("_article_complete", None)
 
     stats = {
         "backend": "twitterapi.io",
@@ -837,6 +1180,8 @@ def _fetch_x_list_twitterapi(
         "enriched_articles": enriched_articles,
         "enriched_blogs": enriched_blogs,
         "enriched_replies": enriched_replies,
+        "enriched_threads": enriched_threads,
+        "hydrated_long_tweets": hydrated_long_tweets,
         "fetched_at": now,
     }
     return rows, stats
@@ -883,6 +1228,12 @@ def _format_context(rows: list[dict], stats: dict) -> str:
     backend_label = stats.get("backend") or "x_list"
     shown_rows = _select_diverse_context_rows(rows, limit=MAX_CONTEXT_TWEETS)
     omitted = len(rows) - len(shown_rows)
+    extra_enrich_parts = []
+    if stats.get("enriched_threads", 0):
+        extra_enrich_parts.append(f"长线程 {stats['enriched_threads']} 帖")
+    if stats.get("hydrated_long_tweets", 0):
+        extra_enrich_parts.append(f"补全长帖 {stats['hydrated_long_tweets']} 条")
+    extra_enrich_str = ("、" + "、".join(extra_enrich_parts)) if extra_enrich_parts else ""
     lines = [
         f"【抓取模式】X List 直连 / {backend_label}（List ID: {stats['list_id']}，回看窗口 {WINDOW_H}h，抓取时间 {fetched_at.strftime('%Y-%m-%d %H:%M')} UTC）",
         f"【推文实际时间区间】{span}",
@@ -890,7 +1241,7 @@ def _format_context(rows: list[dict], stats: dict) -> str:
         f"共扫描 {stats['scanned']} 条，过滤转推 {stats['dropped_rt']}、回复 {stats['dropped_reply']}、"
         f"超窗 {stats['dropped_old']}、已播/前序去重 {stats['dropped_dup']}、"
         f"低质水帖 {stats.get('dropped_low_signal', 0)}、同源刷屏 {stats.get('dropped_cluster', 0)}、单人上限 {stats.get('dropped_cap', 0)}｜"
-        f"深抓评论区 {stats.get('enriched_replies', 0)} 帖、X 长文 {stats.get('enriched_articles', 0)} 篇、外链正文 {stats.get('enriched_blogs', 0)} 篇）",
+        f"深抓评论区 {stats.get('enriched_replies', 0)} 帖、X 长文 {stats.get('enriched_articles', 0)} 篇、外链正文 {stats.get('enriched_blogs', 0)} 篇{extra_enrich_str}）",
         "",
         "排序规则：按综合讨论热度分（赞 + 评×12 + 转×3 + 引×8，参照 HN 高赞高讨论逻辑）由高到低排列（超额时优先保障每位活跃 builder 至少 1 条非冷饭帖入围）；互动量仅用于选题与排序，正文按写稿规范默认省略赞、评、转、引数字。",
     ]
@@ -906,6 +1257,8 @@ def _format_context(rows: list[dict], stats: dict) -> str:
             flags.append("[引用推]")
         if x.get("has_article"):
             flags.append("[X长文]")
+        if x.get("thread_parts"):
+            flags.append(f"[长线程+{len(x['thread_parts'])}条]")
         if x.get("is_repeat_ext") or x.get("is_icymi"):
             flags.append("[⚠️ 疑似 ICYMI 二次转发/外链7天内已播，无新版本或新指标请跳过]")
         flag_str = ("　" + "　".join(flags)) if flags else ""
@@ -918,6 +1271,10 @@ def _format_context(rows: list[dict], stats: dict) -> str:
         )
         lines.append(f"[原推] {x['url']}")
         lines.append(f"[正文] {x['text']}")
+        if x.get("thread_parts"):
+            lines.append(f"[作者长线程续篇（共 {len(x['thread_parts'])} 条，已按时间拼接）]:")
+            for idx_p, part in enumerate(x["thread_parts"], 2):
+                lines.append(f"  ({idx_p}) {part['text']}")
         if x.get("top_replies"):
             lines.append("[评论区高赞回复与交锋（按 Relevance 精选）]:")
             for rep in x["top_replies"]:
@@ -927,11 +1284,17 @@ def _format_context(rows: list[dict], stats: dict) -> str:
                 )
         if x.get("article_full_text"):
             a_title = x.get("article_title") or "X Article"
-            lines.append(f"[X Article 全文摘录（《{a_title}》，直接归属上面的 [原推] 链接，正文勿另挂 x.com/i/article 链接）]:")
-            lines.append(str(x["article_full_text"])[:_ARTICLE_EXCERPT_CHARS])
+            art_body, art_total, art_trunc = _clip_article_text(str(x["article_full_text"]))
+            recorded_total = int(x.get("article_total_chars") or art_total)
+            was_trunc = bool(x.get("article_truncated")) or art_trunc
+            lines.append(f"[X Article 全文（《{a_title}》，{recorded_total} 字符，直接归属上面的 [原推] 链接，正文勿另挂 x.com/i/article 链接）]:")
+            lines.append(art_body)
+            if was_trunc:
+                lines.append(f"[⚠️ 原文共 {recorded_total} 字符，已按 BUILDER_ARTICLE_MAX_CHARS={_ARTICLE_EXCERPT_CHARS} 截断]")
         for ext_u, ext_txt in x.get("ext_excerpts") or []:
             lines.append(f"[外链技术博客/文档链接] {ext_u}")
-            lines.append(f"[外链正文摘录]:\n{str(ext_txt)[:_EXT_BLOG_EXCERPT_CHARS]}")
+            ext_out = str(ext_txt)[:_EXT_BLOG_EXCERPT_CHARS] if _EXT_BLOG_EXCERPT_CHARS > 0 else str(ext_txt)
+            lines.append(f"[外链正文摘录]:\n{ext_out}")
         lines.append("")
 
     return "\n".join(lines)
@@ -975,6 +1338,8 @@ def _assemble_context_and_metrics(rows: list[dict], stats: dict) -> tuple[str, d
         "enriched_articles": stats_norm.get("enriched_articles", 0),
         "enriched_blogs": stats_norm.get("enriched_blogs", 0),
         "enriched_replies": stats_norm.get("enriched_replies", 0),
+        "enriched_threads": stats_norm.get("enriched_threads", 0),
+        "hydrated_long_tweets": stats_norm.get("hydrated_long_tweets", 0),
         "feed_lag_h": 0.0,
         "feed_generated_at": fetched_at.isoformat(),
     }
@@ -1180,6 +1545,7 @@ def run_render() -> int:
     stats["enriched_articles"] = sum(1 for r in capped_rows if r.get("has_article") and r.get("article_full_text"))
     stats["enriched_blogs"] = sum(len(r.get("ext_excerpts") or []) for r in capped_rows)
     stats["enriched_replies"] = sum(1 for r in capped_rows if r.get("top_replies"))
+    stats["enriched_threads"] = sum(1 for r in capped_rows if r.get("thread_parts"))
 
     context, metrics = _assemble_context_and_metrics(capped_rows, stats)
     return _emit_fetch_success(context, metrics)
