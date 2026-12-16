@@ -154,6 +154,9 @@ _LARK_SECTION_HEADERS = (
     "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、", "▍",
     "⚡ 开盘前瞻三大", "⚡ 盘外题材补充",
 )
+_LARK_LIST_SECTION_HEADERS = (
+    "⚡ 30秒速览", "📋 30秒速览", "⚡ 短讯雷达", "🔁 持续霸榜", "🔥 持续霸榜",
+)
 _LARK_HEADER_METRICS = tuple(
     f"{icon} {label}" for icon, labels in MARKET_METRIC_LABELS.items() for label in labels
 )
@@ -169,10 +172,40 @@ _LARK_ITEM_INTERNAL_PREFIXES = (
 _LARK_BREAK_PREFIXES = (
     *SOURCE_LINK_PREFIXES, "长文：", "**素材**：", "📄 The Details",
 )
+_PLAIN_REF_BOLD_RE = re.compile(r"\*\*([（(](?:见\s*[^）)]+推送|详见[^）)]+)[）)])\*\*")
+_FEISHU_LIST_VERTICAL_SPACING = "14px"
 
 
 def _strip_md_stars(s: str) -> str:
     return re.sub(r"\*{2,}", "", s).lstrip("# ").strip()
+
+
+def _is_bullet_line(line: str) -> bool:
+    return bool(re.match(r"^\s*-\s+", line))
+
+
+def _split_feishu_elements(md: str) -> list[dict]:
+    """Split Card 2.0 markdown at blank-line boundaries touching bullet lists.
+
+    Feishu Card 2.0 collapses blank lines adjacent to Markdown unordered lists (`- `),
+    rendering zero vertical gap above/below `<ul>` inside a single markdown element.
+    Splitting only at list boundaries lets `body.vertical_spacing` guarantee clean,
+    consistent blank lines around bullet blocks across desktop and mobile clients.
+    """
+    blocks = [b for b in md.split("\n\n") if b.strip()]
+    if not blocks:
+        return [{"tag": "markdown", "content": md}]
+    groups: list[list[str]] = [[blocks[0]]]
+    for blk in blocks[1:]:
+        prev_lines = groups[-1][-1].splitlines()
+        curr_lines = blk.splitlines()
+        prev_ends_bullet = bool(prev_lines and _is_bullet_line(prev_lines[-1]))
+        curr_starts_bullet = bool(curr_lines and _is_bullet_line(curr_lines[0]))
+        if prev_ends_bullet or curr_starts_bullet:
+            groups.append([blk])
+        else:
+            groups[-1].append(blk)
+    return [{"tag": "markdown", "content": "\n\n".join(g)} for g in groups]
 
 
 def html_to_lark_md(text: str) -> list:
@@ -180,6 +213,7 @@ def html_to_lark_md(text: str) -> list:
     lines = []
     for line in (text or "").split("\n"):
         res_line = _md_bold_runs(line)
+        res_line = _PLAIN_REF_BOLD_RE.sub(r"\1", res_line)
         res_line = re.sub(r"^(\d+\.)\s+", r"**\1** ", res_line)
         res_line = re.sub(r"^[·•●▪]\s*", "- ", res_line)
 
@@ -188,6 +222,7 @@ def html_to_lark_md(text: str) -> list:
         curr_is_sec_header = any(clean_curr.startswith(h) for h in _LARK_SECTION_HEADERS)
         curr_is_metric = any(clean_curr.startswith(m) for m in _LARK_HEADER_METRICS)
         curr_is_internal = any(clean_bullet_curr.startswith(p) for p in _LARK_ITEM_INTERNAL_PREFIXES)
+        curr_is_bullet = _is_bullet_line(res_line)
 
         prev_non_empty = ""
         for prev in reversed(lines):
@@ -196,7 +231,10 @@ def html_to_lark_md(text: str) -> list:
                 break
         clean_prev = _strip_md_stars(prev_non_empty)
         prev_is_sec_header = any(clean_prev.startswith(h) for h in _LARK_SECTION_HEADERS)
+        prev_is_list_sec_header = any(clean_prev.startswith(h) for h in _LARK_LIST_SECTION_HEADERS)
         prev_is_metric = any(clean_prev.startswith(m) for m in _LARK_HEADER_METRICS)
+        prev_is_star = clean_prev.startswith("⭐")
+        prev_is_bullet = _is_bullet_line(prev_non_empty)
 
         if not res_line:
             if lines and lines[-1].strip() and not prev_is_sec_header:
@@ -214,7 +252,10 @@ def html_to_lark_md(text: str) -> list:
             continue
 
         if prev_is_sec_header:
-            if lines and not lines[-1].strip():
+            if curr_is_bullet and (prev_is_list_sec_header or not curr_is_internal):
+                if lines and lines[-1].strip():
+                    lines.append("")
+            elif lines and not lines[-1].strip():
                 lines.pop()
             lines.append(res_line)
             continue
@@ -225,9 +266,26 @@ def html_to_lark_md(text: str) -> list:
             lines.append(res_line)
             continue
 
+        if (
+            prev_is_star
+            and not curr_is_metric
+            and not curr_is_bullet
+            and not re.match(r"^\*\*(?:\[|\d+\.)", res_line)
+        ):
+            if lines and not lines[-1].strip():
+                lines.pop()
+            lines.append(res_line)
+            continue
+
         if curr_is_metric and prev_is_metric:
             if lines and not lines[-1].strip():
                 lines.pop()
+            lines.append(res_line)
+            continue
+
+        if prev_is_bullet and not curr_is_bullet:
+            if lines and lines[-1].strip():
+                lines.append("")
             lines.append(res_line)
             continue
 
@@ -257,12 +315,16 @@ def _feishu_sign(secret: str, timestamp: str | None = None) -> tuple[str, str]:
 
 
 def _card_payload(md: str, secret: str = "", timestamp: str | None = None) -> dict:
+    elements = _split_feishu_elements(md)
+    body: dict = {"elements": elements}
+    if len(elements) > 1:
+        body["vertical_spacing"] = _FEISHU_LIST_VERTICAL_SPACING
     payload: dict = {
         "msg_type": "interactive",
         "card": {
             "schema": "2.0",
             "config": {"update_multi": True},
-            "body": {"elements": [{"tag": "markdown", "content": md}]},
+            "body": body,
         },
     }
     if secret:

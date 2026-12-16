@@ -67,3 +67,130 @@ class TestRenderingBoundaries(unittest.TestCase):
         cn_cell = na._format_a_share_metric_cell("前日 A 股收盘", cn_val)
         self.assertIn("① 指数：上证 3,619 (-1.24%) | 创业板 2,354 (-4.48%)", cn_cell)
         self.assertIn("② 量能与宽度：成交 20,233 亿 (+24.3%) | T-1 两融 22,230 亿 (-151 亿)", cn_cell)
+
+    def test_ai_daily_feishu_spacing_and_notion_parity(self):
+        draft = (
+            "<b>📋 AI 产业日报 · 2026-12-16</b>\n\n"
+            "<b>⚡ 30秒速览</b>\n\n"
+            "- DeepSeek 开源 V4.1-Flash-1214。\n"
+            "- Google 发布音乐模型 Lyria 4。\n\n"
+            '<a href="https://example.org/ds"><b>DeepSeek 开源 V4.1-Flash-1214</b></a>\n\n'
+            "⭐⭐⭐⭐ #AI模型\n\n"
+            "DeepSeek 发布新版本。\n\n"
+            '<a href="https://example.org/lyria"><b>Google 发布 Lyria 4</b></a>\n'
+            "⭐⭐⭐⭐ #AI模型 #AI产品\n"
+            "Google DeepMind 发布音乐模型。"
+        )
+        lines = bu.html_to_lark_md(bu.sanitize_html(draft))
+        # (1a) Blank line between 30秒速览 heading and bullets
+        self.assertEqual(lines[2:5], ["**⚡ 30秒速览**", "", "- DeepSeek 开源 V4.1-Flash-1214。"])
+        # (1c) Blank line between last bullet and first headline
+        idx_first = lines.index("**[DeepSeek 开源 V4.1-Flash-1214](https://example.org/ds)**")
+        self.assertEqual(lines[idx_first - 1], "")
+        # (1b) Headline, star/tag line, and body are tight with zero blank lines inside the item
+        self.assertEqual(lines[idx_first + 1], "⭐⭐⭐⭐ #AI模型")
+        self.assertEqual(lines[idx_first + 2], "DeepSeek 发布新版本。")
+        self.assertEqual(lines[idx_first + 3], "")
+
+        # Card 2.0 splits bullet list into its own markdown element with vertical_spacing
+        payload = bu._card_payload("\n".join(lines))
+        body = payload["card"]["body"]
+        self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
+        self.assertEqual(len(body["elements"]), 3)
+        self.assertTrue(body["elements"][0]["content"].endswith("**⚡ 30秒速览**"))
+        self.assertTrue(body["elements"][1]["content"].startswith("- DeepSeek"))
+        self.assertTrue(body["elements"][2]["content"].startswith("**[DeepSeek 开源 V4.1-Flash-1214]"))
+
+        # Notion parity: 30秒速览 stripped from body, H2 + gray star + body paragraph preserved
+        blocks = na.convert_to_blocks(draft, source="🤖 AI 产业日报")
+        self.assertEqual([b["type"] for b in blocks[:3]], ["heading_2", "paragraph", "paragraph"])
+        self.assertEqual(blocks[1]["paragraph"]["rich_text"][0]["annotations"]["color"], "gray")
+
+    def test_ai_builder_feishu_spacing_for_summary_and_radar(self):
+        draft = (
+            "<b>🔥 X 热点 &amp; AI Builder · 2026-12-16</b>\n\n"
+            "<b>⚡ 30秒速览</b>\n"
+            "- OpenAI 自研芯片首测。\n"
+            "- Grok Bot 代码模式提速。\n\n"
+            '<b>1.</b> <a href="https://x.com/a/status/1"><b>OpenAI 自研芯片首测</b></a>\n'
+            "芯片正文。\n\n"
+            "<b>⚡ 短讯雷达</b>\n"
+            '- <a href="https://x.com/b/status/2"><b>@b</b></a>：短讯一。\n'
+            '- <a href="https://x.com/c/status/3"><b>@c</b></a>：短讯二。\n\n'
+            "<b>素材</b>：X List（10 位 · 20 条）"
+        )
+        lines = bu.html_to_lark_md(bu.sanitize_html(draft))
+        # (2a) Blank line between 30秒速览 and bullets even when draft omitted it
+        self.assertEqual(lines[2:5], ["**⚡ 30秒速览**", "", "- OpenAI 自研芯片首测。"])
+        # (2b) Blank line between last summary bullet and item 1
+        idx_item1 = lines.index("**1.** **[OpenAI 自研芯片首测](https://x.com/a/status/1)**")
+        self.assertEqual(lines[idx_item1 - 1], "")
+        # (2c) Blank line between 短讯雷达 and bullets
+        idx_radar = lines.index("**⚡ 短讯雷达**")
+        self.assertEqual(lines[idx_radar + 1], "")
+        self.assertTrue(lines[idx_radar + 2].startswith("- **[@b]"))
+
+        payload = bu._card_payload("\n".join(lines))
+        body = payload["card"]["body"]
+        self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
+        # Header+30s | 30s bullets | Item 1 + Radar header | Radar bullets | 素材
+        self.assertEqual(len(body["elements"]), 5)
+        self.assertTrue(body["elements"][2]["content"].endswith("**⚡ 短讯雷达**"))
+        self.assertTrue(body["elements"][3]["content"].startswith("- **[@b]"))
+        self.assertTrue(body["elements"][4]["content"].startswith("**素材**"))
+
+        # Notion parity
+        blocks = na.convert_to_blocks(draft, source="🔥 X 热点 & AI Builder")
+        self.assertEqual(blocks[0]["type"], "heading_2")
+        self.assertTrue(any(b["type"] == "bulleted_list_item" for b in blocks))
+
+    def test_github_hn_feishu_spacing_plain_seen_refs_and_notion_parity(self):
+        draft = (
+            "<b>🐙 GitHub Trending &amp; Hacker News 早报 · 2026-12-16</b>\n\n"
+            "<b>⚡ 30秒速览</b>\n\n"
+            "- 🛠️ <b>今日新轮子精选</b>：a/b。\n"
+            "- 🔥 <b>HN 极客圈在吵啥</b>：零日漏洞。\n\n"
+            "<b>🚀 一、GitHub 今日新星榜（Daily 新面孔）</b>\n\n"
+            '<b>1.</b> <a href="https://github.com/a/b"><b>a/b</b></a>（工具 · Rust · ★ 1,000 · 今日 +50）\n'
+            "项目正文。\n\n"
+            "<b>🔁 持续霸榜熟面孔</b>\n"
+            '· <a href="https://github.com/c/d"><b>c/d</b></a>（Python · 今日 +100）—— 自主代理<b>（见 12月13日 推送）</b>\n\n'
+            "<b>📰 二、Hacker News 热榜 Top 8</b>\n\n"
+            '<b>1.</b> <a href="https://example.org/hn1"><b>HN 标题一</b></a>\n'
+            '简要回顾，详见 <a href="https://news.ycombinator.com/item?id=1">HN 讨论</a>。<b>（见 12月15日 推送）</b>'
+        )
+        lines = bu.html_to_lark_md(bu.sanitize_html(draft))
+        # (3a) Blank line between 30秒速览 and bullets
+        self.assertEqual(lines[2:5], ["**⚡ 30秒速览**", "", "- 🛠️ **今日新轮子精选**：a/b。"])
+        # (3b) Blank line between last 30秒速览 bullet and GitHub section heading
+        idx_gh = lines.index("**🚀 一、GitHub 今日新星榜（Daily 新面孔）**")
+        self.assertEqual(lines[idx_gh - 1], "")
+        # (3c) Blank line between 持续霸榜熟面孔 heading and its bullets
+        idx_rec = lines.index("**🔁 持续霸榜熟面孔**")
+        self.assertEqual(lines[idx_rec + 1], "")
+        self.assertTrue(lines[idx_rec + 2].startswith("- **[c/d]"))
+        # (3d) Trailing （见 MM月DD日 推送） never leaks raw **
+        self.assertNotIn("**（见", "\n".join(lines))
+        self.assertIn("自主代理（见 12月13日 推送）", lines[idx_rec + 2])
+        # (3e) Blank line between last recurring bullet and HN section heading
+        idx_hn = lines.index("**📰 二、Hacker News 热榜 Top 8**")
+        self.assertEqual(lines[idx_hn - 1], "")
+        self.assertIn("（见 12月15日 推送）", lines[idx_hn + 2])
+        self.assertNotIn("**（见 12月15日 推送）**", lines[idx_hn + 2])
+
+        # Card 2.0 elements split around both bullet blocks (30秒速览 and 持续霸榜熟面孔)
+        payload = bu._card_payload("\n".join(lines))
+        body = payload["card"]["body"]
+        self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
+        self.assertEqual(len(body["elements"]), 5)
+        self.assertTrue(body["elements"][2]["content"].startswith("**🚀 一、GitHub 今日新星榜"))
+        self.assertTrue(body["elements"][2]["content"].endswith("**🔁 持续霸榜熟面孔**"))
+        self.assertTrue(body["elements"][3]["content"].startswith("- **[c/d]"))
+        self.assertTrue(body["elements"][4]["content"].startswith("**📰 二、Hacker News 热榜 Top 8**"))
+
+        # Notion parity: recurring toggle still counts the plain （见 ... 推送） item cleanly
+        blocks = na.convert_to_blocks(draft, source="🐙 GitHub & HN")
+        toggles = [b for b in blocks if b["type"] == "heading_3" and b["heading_3"].get("is_toggleable")]
+        self.assertEqual(len(toggles), 1)
+        toggle_title = "".join(rt["text"]["content"] for rt in toggles[0]["heading_3"]["rich_text"])
+        self.assertIn("共 1 项", toggle_title)
