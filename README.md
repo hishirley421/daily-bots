@@ -177,7 +177,7 @@ dbot status                  # Today's run & archive table across all 5 bots (`d
 | Document | What's Inside |
 | :--- | :--- |
 | [`docs/SETUP.md`](./docs/SETUP.md) · [`.env.example`](./.env.example) | Full env reference, Notion 6-property schema, headless `crontab` guide, custom LLM adapter & ops commands |
-| [`shared/README.md`](./shared/README.md) | Shared runtime (`_bot_core`, `_notion`, `quant_utils`, `samples`), engineering highlights & 275 Python + 5 JS offline tests |
+| [`shared/README.md`](./shared/README.md) | Shared runtime (`_bot_core`, `_notion`, `quant_utils`, `samples`), engineering highlights & 280 Python + 5 JS offline tests |
 | [`shared/scheduled-tasks/README.md`](./shared/scheduled-tasks/README.md) | `SKILL.md` agent scheduling specs for all 3 pipelines + weekly Reviewer audit |
 | [`AGENTS.md`](./AGENTS.md) | Cross-agent architecture invariants, rendering contract & pre-push verification gate |
 | [`docs/tv-dashboard.html`](./docs/tv-dashboard.html) · [`docs/cn-dashboard.html`](./docs/cn-dashboard.html) | Interactive US & China market chart embeds for Notion pages |
