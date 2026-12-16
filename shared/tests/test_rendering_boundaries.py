@@ -294,19 +294,26 @@ class TestRenderingBoundaries(unittest.TestCase):
             idx = lines.index(sec_item)
             self.assertEqual(lines[idx - 1], "", f"missing blank line before {sec_item}")
 
-        # Card 2.0 splits every bullet boundary (🚦 bullets, each sector, ⚡ bullets)
+        # Blank lines between each top-level bullet inside 🚦 状态定档与观察标尺
+        for ruler_bullet in ("- **📏 客观价位标尺**", "- **👀 前日关注验证"):
+            idx = next(i for i, ln in enumerate(lines) if ln.startswith(ruler_bullet))
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {ruler_bullet}")
+
+        # Card 2.0 splits every bullet boundary (3 spaced 🚦 bullets, each sector, ⚡ bullets)
         payload = bu._card_payload("\n".join(lines))
         body = payload["card"]["body"]
         self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
-        # 0: metrics+🔭+🚦 | 1: 🚦 bullets | 2: 🔥+sec1 | 3: sec2 | 4: sec4 | 5: ⚡ | 6: ⚡ bullets | 7: 🍰+layers
-        self.assertEqual(len(body["elements"]), 8)
+        # 0: metrics+🔭+🚦 | 1-3: 3 spaced 🚦 bullets | 4: 🔥+sec1 | 5: sec2 | 6: sec4 | 7: ⚡ | 8: ⚡ bullets | 9: 🍰+layers
+        self.assertEqual(len(body["elements"]), 10)
         self.assertTrue(body["elements"][1]["content"].startswith("- **信号灯与 Regime**"))
-        self.assertTrue(body["elements"][2]["content"].startswith("**🔥 抗跌 Top 3 板块"))
-        self.assertTrue(body["elements"][3]["content"].startswith("**2. 公用事业"))
-        self.assertTrue(body["elements"][4]["content"].startswith("**4. 能源"))
-        self.assertEqual(body["elements"][5]["content"], "**⚡ 焦点异动个股**")
-        self.assertTrue(body["elements"][6]["content"].startswith("- **ORCL"))
-        self.assertTrue(body["elements"][7]["content"].startswith("**🍰 AI 自选股明细**\n\n⚡ **能源层"))
+        self.assertTrue(body["elements"][2]["content"].startswith("- **📏 客观价位标尺**"))
+        self.assertTrue(body["elements"][3]["content"].startswith("- **👀 前日关注验证"))
+        self.assertTrue(body["elements"][4]["content"].startswith("**🔥 抗跌 Top 3 板块"))
+        self.assertTrue(body["elements"][5]["content"].startswith("**2. 公用事业"))
+        self.assertTrue(body["elements"][6]["content"].startswith("**4. 能源"))
+        self.assertEqual(body["elements"][7]["content"], "**⚡ 焦点异动个股**")
+        self.assertTrue(body["elements"][8]["content"].startswith("- **ORCL"))
+        self.assertTrue(body["elements"][9]["content"].startswith("**🍰 AI 自选股明细**\n\n⚡ **能源层"))
 
         # Notion parity: metric table still merges across blank lines, H2/H3 & watchlist table intact
         spaced_draft = "\n".join(
@@ -360,16 +367,24 @@ class TestRenderingBoundaries(unittest.TestCase):
             idx = lines.index(item)
             self.assertEqual(lines[idx - 1], "", f"missing blank line before {item}")
 
+        # Blank lines between each top-level bullet inside 🚦 早盘状态定档与观察标尺
+        for ruler_bullet in ("- **📏 客观价位标尺**", "- **👀 早盘关注方向"):
+            idx = next(i for i, ln in enumerate(lines) if ln.startswith(ruler_bullet))
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {ruler_bullet}")
+
         payload = bu._card_payload("\n".join(lines))
         body = payload["card"]["body"]
         self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
-        # 0: metrics+🔭+🚦 | 1: 🚦 bullets | 2: ⚡+lookpoint1 | 3: lookpoint2 | 4: lookpoint3
-        self.assertEqual(len(body["elements"]), 5)
-        self.assertTrue(body["elements"][2]["content"].startswith("**⚡ 开盘前瞻三大核心看点**\n\n**1. 盘后至盘前"))
-        self.assertTrue(body["elements"][3]["content"].startswith("**2. 海外先导锚"))
-        self.assertTrue(body["elements"][4]["content"].startswith("**3. 前日主线延续性"))
+        # 0: metrics+🔭+🚦 | 1-3: 3 spaced 🚦 bullets | 4: ⚡+lookpoint1 | 5: lookpoint2 | 6: lookpoint3
+        self.assertEqual(len(body["elements"]), 7)
+        self.assertTrue(body["elements"][1]["content"].startswith("- **信号灯与 Regime**"))
+        self.assertTrue(body["elements"][2]["content"].startswith("- **📏 客观价位标尺**"))
+        self.assertTrue(body["elements"][3]["content"].startswith("- **👀 早盘关注方向"))
+        self.assertTrue(body["elements"][4]["content"].startswith("**⚡ 开盘前瞻三大核心看点**\n\n**1. 盘后至盘前"))
+        self.assertTrue(body["elements"][5]["content"].startswith("**2. 海外先导锚"))
+        self.assertTrue(body["elements"][6]["content"].startswith("**3. 前日主线延续性"))
 
-        # Indented sub-bullets in A-share close stay attached inside the same bullet block
+        # Indented sub-bullets in A-share close stay attached under 📏 while top-level 🚦 bullets split
         close_ruler = (
             "<b>🚦 状态定档与观察标尺 (2026-12-16 周三)</b>\n"
             "· <b>信号灯与 Regime</b>：🔴 防守观察\n"
@@ -382,7 +397,9 @@ class TestRenderingBoundaries(unittest.TestCase):
         self.assertEqual(close_lines[0:3], ["**🚦 状态定档与观察标尺 (2026-12-16 周三)**", "", "- **信号灯与 Regime**：🔴 防守观察"])
         self.assertIn("  - 上证：3,485.9 → 3,627.6 → 3,657.2", close_lines)
         close_elems = bu._card_payload("\n".join(close_lines))["card"]["body"]["elements"]
-        self.assertEqual(len(close_elems), 2)
+        self.assertEqual(len(close_elems), 4)
+        self.assertTrue(close_elems[2]["content"].startswith("- **📏 客观价位标尺**：\n  - 上证"))
+        self.assertTrue(close_elems[3]["content"].startswith("- **👀 前日验证"))
 
         # Notion parity on premarket with blank lines between metric cards
         spaced_pre = premarket.replace("\n📊", "\n\n📊").replace("\n📐", "\n\n📐").replace("\n📅", "\n\n📅")

@@ -163,6 +163,8 @@ _LARK_ITEM_INTERNAL_PREFIXES = (
     "这帖在聊啥", "评论区交锋", "评论区热议", "评论区在吵啥", "评论区亮点", "工程落地启发", "核心要点",
     "板块内领涨", "板块内涨幅", "板块内领跌", "板块内跌幅",
     "领涨原因", "领跌原因", "领涨 Top", "抗跌 Top", "领跌 Top", "驱动催化", "催化分层",
+)
+_LARK_SPACED_BULLET_PREFIXES = (
     "信号灯状态", "信号灯与 Regime", "早盘信号灯",
     "⚖️", "📏", "👀", "🚨", "💡 分析师", "💡 策略师",
 )
@@ -220,6 +222,11 @@ def html_to_lark_md(text: str) -> list:
         curr_is_metric = any(clean_curr.startswith(m) for m in _LARK_HEADER_METRICS)
         curr_is_internal = any(clean_bullet_curr.startswith(p) for p in _LARK_ITEM_INTERNAL_PREFIXES)
         curr_is_bullet = _is_bullet_line(res_line)
+        curr_is_spaced_bullet = (
+            curr_is_bullet
+            and not res_line.startswith((" ", "\t"))
+            and any(clean_bullet_curr.startswith(p) for p in _LARK_SPACED_BULLET_PREFIXES)
+        )
 
         prev_non_empty = ""
         for prev in reversed(lines):
@@ -248,6 +255,12 @@ def html_to_lark_md(text: str) -> list:
             continue
 
         if prev_is_sec_header:
+            if lines and lines[-1].strip():
+                lines.append("")
+            lines.append(res_line)
+            continue
+
+        if curr_is_spaced_bullet:
             if lines and lines[-1].strip():
                 lines.append("")
             lines.append(res_line)
