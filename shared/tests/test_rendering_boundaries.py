@@ -200,3 +200,195 @@ class TestRenderingBoundaries(unittest.TestCase):
         self.assertEqual(len(toggles), 1)
         toggle_title = "".join(rt["text"]["content"] for rt in toggles[0]["heading_3"]["rich_text"])
         self.assertIn("共 1 项", toggle_title)
+
+    def test_us_news_feishu_spacing_and_notion_parity(self):
+        draft = (
+            "<b>📋 美股要闻 · 2026-12-15</b>\n\n"
+            "<b>⚡ 30秒速览</b>\n"
+            "- 纽约联储主席 Williams 称仍需继续加息。\n"
+            "- 美国 11 月核心 PPI 环比升 0.4%。\n\n"
+            '<a href="https://example.org/fed"><b>纽约联储主席 Williams 称仍需继续加息并提及 AI 影响</b></a>\n'
+            "⭐⭐⭐⭐⭐ #货币政策 #宏观\n"
+            "纽约联储主席在 12 月 15 日表态称仍需加息。\n\n"
+            '<a href="https://example.org/ppi"><b>美国 11 月 PPI 环比降 0.1%，核心 PPI 环比升 0.4%</b></a>\n'
+            "⭐⭐⭐⭐⭐ #宏观\n"
+            "美国 11 月整体批发价格指数环比下降 0.1%。"
+        )
+        lines = bu.html_to_lark_md(bu.sanitize_html(draft))
+        self.assertEqual(lines[2:5], ["**⚡ 30秒速览**", "", "- 纽约联储主席 Williams 称仍需继续加息。"])
+        idx_first = lines.index("**[纽约联储主席 Williams 称仍需继续加息并提及 AI 影响](https://example.org/fed)**")
+        self.assertEqual(lines[idx_first - 1], "")
+        self.assertEqual(lines[idx_first + 1], "⭐⭐⭐⭐⭐ #货币政策 #宏观")
+        self.assertEqual(lines[idx_first + 2], "纽约联储主席在 12 月 15 日表态称仍需加息。")
+
+        payload = bu._card_payload("\n".join(lines))
+        body = payload["card"]["body"]
+        self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
+        self.assertEqual(len(body["elements"]), 3)
+        self.assertTrue(body["elements"][0]["content"].endswith("**⚡ 30秒速览**"))
+        self.assertTrue(body["elements"][1]["content"].startswith("- 纽约联储主席"))
+        self.assertTrue(body["elements"][2]["content"].startswith("**[纽约联储主席"))
+
+        # Spaced variant "⚡ 30 秒速览" is also handled defensively
+        spaced_lines = bu.html_to_lark_md("<b>⚡ 30 秒速览</b>\n- 要点一\n<b>正文</b>")
+        self.assertEqual(spaced_lines, ["**⚡ 30 秒速览**", "", "- 要点一", "", "**正文**"])
+
+        # Notion parity
+        blocks = na.convert_to_blocks(draft, source="🗽 美股与加密", us_embed_url="")
+        h2_texts = ["".join(rt["text"]["content"] for rt in b["heading_2"]["rich_text"]) for b in blocks if b["type"] == "heading_2"]
+        self.assertEqual(len(h2_texts), 2)
+        self.assertIn("纽约联储主席", h2_texts[0])
+
+    def test_us_market_feishu_spacing_dynamic_sector_heading_and_notion_parity(self):
+        draft = (
+            "<b>📊 美股收盘 &amp; 加密行情 · 2026-12-15</b>\n\n"
+            "📈 <b>核心指数</b>：标普 500 6,893.46 (-1.30%)\n"
+            "🧭 <b>宽度与信用</b>：11 大板块 0 涨 11 跌\n"
+            "📐 <b>趋势与波动率</b>：标普 500 弱势震荡\n"
+            "🪙 <b>加密货币</b>：恐贪指数 6 (Extreme Fear)\n"
+            "📅 <b>Financial Events</b>：12 月 16 日票委讲话\n"
+            "🍰 <b>AI 自选股</b>：29 只 17 涨 12 跌\n\n"
+            "<b>🔭 盘面核心定性与主线</b>\n"
+            "1. 美股全线收跌。\n\n"
+            "2. 跨资产偏向防御。\n\n"
+            "<b>🚦 状态定档与观察标尺</b>\n"
+            "· <b>信号灯与 Regime</b>：🔴 防守观察 — 得分 -6。\n"
+            "· <b>📏 客观价位标尺</b>：标普 现价 6,893.5 → 阻力 6,905.4\n"
+            "· <b>👀 前日关注验证 &amp; 🚨 风险观察清单</b>：盯紧票委讲话。\n\n"
+            "<b>🔥 抗跌 Top 3 板块 &amp; ❄️ 领跌 Top 3 板块</b>\n"
+            "<b>1. 房地产 (XLRE) (-0.07%)</b>\n"
+            "· <b>抗跌 Top 3</b>：Equinix (EQIX) (+4.27%)\n"
+            "· <b>驱动催化</b>：巴克莱上调评级。\n"
+            "<b>2. 公用事业 (XLU) (-0.62%)</b>\n"
+            "· <b>抗跌 Top 3</b>：Constellation (CEG) (+2.79%)\n"
+            "· <b>驱动催化</b>：大摩上调目标价。\n"
+            "<b>4. 能源 (XLE) (-2.26%)</b>\n"
+            "· <b>领跌 Top 3</b>：埃克森美孚 (XOM) (-3.04%)\n"
+            "· <b>驱动催化</b>：油价回落拖累。\n\n"
+            "<b>⚡ 焦点异动个股</b>\n"
+            "· <b>ORCL (+9.86%)</b> — 财报催化延续。\n"
+            "· <b>NVDA (-3.56%)</b> — 对华芯片出货受阻。\n\n"
+            "<b>🍰 AI 自选股明细</b>\n"
+            "⚡ <b>能源层（均值 +1.53%）</b>：<b>CEG</b> 242.28 (+2.79%)\n"
+            "🔌 <b>芯片层（均值 -0.20%）</b>：<b>NVDA</b> 119.22 (-3.56%)"
+        )
+        lines = bu.html_to_lark_md(bu.sanitize_html(draft))
+        # (1) Blank lines between all 6 top metric cards
+        for metric in ("🧭 **宽度与信用**", "📐 **趋势与波动率**", "🪙 **加密货币**", "📅 **Financial Events**", "🍰 **AI 自选股**"):
+            idx = next(i for i, ln in enumerate(lines) if ln.startswith(metric))
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {metric}")
+        # (2)-(6) Blank lines around all section headings and between sectors
+        for sec, next_prefix in (
+            ("**🔭 盘面核心定性与主线**", "**1.** 美股全线收跌。"),
+            ("**🚦 状态定档与观察标尺**", "- **信号灯与 Regime**"),
+            ("**🔥 抗跌 Top 3 板块 & ❄️ 领跌 Top 3 板块**", "**1. 房地产 (XLRE) (-0.07%)**"),
+            ("**⚡ 焦点异动个股**", "- **ORCL (+9.86%)**"),
+            ("**🍰 AI 自选股明细**", "⚡ **能源层"),
+        ):
+            idx = lines.index(sec)
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {sec}")
+            self.assertEqual(lines[idx + 1], "", f"missing blank line after {sec}")
+            self.assertTrue(lines[idx + 2].startswith(next_prefix), f"unexpected line after {sec}: {lines[idx + 2]}")
+        # Blank line between individual sectors
+        for sec_item in ("**2. 公用事业 (XLU) (-0.62%)**", "**4. 能源 (XLE) (-2.26%)**"):
+            idx = lines.index(sec_item)
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {sec_item}")
+
+        # Card 2.0 splits every bullet boundary (🚦 bullets, each sector, ⚡ bullets)
+        payload = bu._card_payload("\n".join(lines))
+        body = payload["card"]["body"]
+        self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
+        # 0: metrics+🔭+🚦 | 1: 🚦 bullets | 2: 🔥+sec1 | 3: sec2 | 4: sec4 | 5: ⚡ | 6: ⚡ bullets | 7: 🍰+layers
+        self.assertEqual(len(body["elements"]), 8)
+        self.assertTrue(body["elements"][1]["content"].startswith("- **信号灯与 Regime**"))
+        self.assertTrue(body["elements"][2]["content"].startswith("**🔥 抗跌 Top 3 板块"))
+        self.assertTrue(body["elements"][3]["content"].startswith("**2. 公用事业"))
+        self.assertTrue(body["elements"][4]["content"].startswith("**4. 能源"))
+        self.assertEqual(body["elements"][5]["content"], "**⚡ 焦点异动个股**")
+        self.assertTrue(body["elements"][6]["content"].startswith("- **ORCL"))
+        self.assertTrue(body["elements"][7]["content"].startswith("**🍰 AI 自选股明细**\n\n⚡ **能源层"))
+
+        # Notion parity: metric table still merges across blank lines, H2/H3 & watchlist table intact
+        spaced_draft = "\n".join(
+            ("\n" if i > 0 and ln.startswith(("🧭", "📐", "🪙", "📅", "🍰 <b>AI 自选股</b>：")) else "") + ln
+            for i, ln in enumerate(draft.splitlines())
+        )
+        blocks = na.convert_to_blocks(spaced_draft, source="🗽 美股与加密", us_embed_url="")
+        tables = [b for b in blocks if b["type"] == "table"]
+        self.assertEqual(len(tables), 2)
+        self.assertEqual(len(tables[0]["table"]["children"]), 7)  # header + 6 metric cards
+        self.assertEqual(len(tables[1]["table"]["children"]), 3)  # header + 2 watchlist layers
+        h3_texts = ["".join(rt["text"]["content"] for rt in b["heading_3"]["rich_text"]) for b in blocks if b["type"] == "heading_3"]
+        self.assertEqual(len(h3_texts), 3)
+
+    def test_a_share_premarket_and_close_feishu_spacing_and_notion_parity(self):
+        premarket = (
+            "<b>🌅 🇨🇳 A股开盘前瞻 · 2026-12-16</b>\n\n"
+            "🌍 <b>海外市场映射</b>：富时 A50 12,535.12 (-0.60%)\n"
+            "📊 <b>前日 A 股收盘</b>：上证 3,627.56 (-0.14%)\n"
+            "📐 <b>量化技术锚点</b>：上证 中期空头\n"
+            "📅 <b>盘前宏观与事件</b>：12 月 20 日 LPR 报价。\n\n"
+            "<b>🔭 盘前核心定性与早盘主线</b>\n"
+            "1. 今日早盘承压低开概率偏高。\n\n"
+            "2. 三大期指贴水同步走阔。\n\n"
+            "<b>🚦 早盘状态定档与观察标尺</b>\n"
+            "· <b>信号灯与 Regime</b>：🔴 防守观察 — 预计算得分 -3。\n"
+            "· <b>📏 客观价位标尺</b>：上证 支撑 3,485.9 → 现价 3,627.6 → 阻力 3,657.2\n"
+            "· <b>👀 早盘关注方向 &amp; 🚨 风险观察清单</b>：聚焦国产算力。\n\n"
+            "<b>⚡ 开盘前瞻三大核心看点</b>\n"
+            "<b>1. 盘后至盘前国内政策与产业催化（12 月 15 日 15:00 – 12 月 16 日 09:24）</b>\n"
+            "· 官方稳市政策：深交所表态稳字当头。\n"
+            "<b>2. 海外先导锚与产业链映射</b>\n"
+            "· 算力分化：英伟达收跌 3.56%。\n"
+            "<b>3. 前日主线延续性与筹码兑现对照</b>\n"
+            "· 科创 50 领涨宽基。"
+        )
+        lines = bu.html_to_lark_md(bu.sanitize_html(premarket))
+        for metric in ("📊 **前日 A 股收盘**", "📐 **量化技术锚点**", "📅 **盘前宏观与事件**"):
+            idx = next(i for i, ln in enumerate(lines) if ln.startswith(metric))
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {metric}")
+        for sec, next_prefix in (
+            ("**🔭 盘前核心定性与早盘主线**", "**1.** 今日早盘承压低开概率偏高。"),
+            ("**🚦 早盘状态定档与观察标尺**", "- **信号灯与 Regime**"),
+            ("**⚡ 开盘前瞻三大核心看点**", "**1. 盘后至盘前国内政策与产业催化"),
+        ):
+            idx = lines.index(sec)
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {sec}")
+            self.assertEqual(lines[idx + 1], "", f"missing blank line after {sec}")
+            self.assertTrue(lines[idx + 2].startswith(next_prefix))
+        for item in ("**2. 海外先导锚与产业链映射**", "**3. 前日主线延续性与筹码兑现对照**"):
+            idx = lines.index(item)
+            self.assertEqual(lines[idx - 1], "", f"missing blank line before {item}")
+
+        payload = bu._card_payload("\n".join(lines))
+        body = payload["card"]["body"]
+        self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
+        # 0: metrics+🔭+🚦 | 1: 🚦 bullets | 2: ⚡+lookpoint1 | 3: lookpoint2 | 4: lookpoint3
+        self.assertEqual(len(body["elements"]), 5)
+        self.assertTrue(body["elements"][2]["content"].startswith("**⚡ 开盘前瞻三大核心看点**\n\n**1. 盘后至盘前"))
+        self.assertTrue(body["elements"][3]["content"].startswith("**2. 海外先导锚"))
+        self.assertTrue(body["elements"][4]["content"].startswith("**3. 前日主线延续性"))
+
+        # Indented sub-bullets in A-share close stay attached inside the same bullet block
+        close_ruler = (
+            "<b>🚦 状态定档与观察标尺 (2026-12-16 周三)</b>\n"
+            "· <b>信号灯与 Regime</b>：🔴 防守观察\n"
+            "· <b>📏 客观价位标尺</b>：\n"
+            "  · 上证：3,485.9 → 3,627.6 → 3,657.2\n"
+            "  · 创业板：2,147.0 → 2,329.2 → 2,337.9\n"
+            "· <b>👀 前日验证 &amp; 🚨 风险清单</b>：盯紧量能。"
+        )
+        close_lines = bu.html_to_lark_md(bu.sanitize_html(close_ruler))
+        self.assertEqual(close_lines[0:3], ["**🚦 状态定档与观察标尺 (2026-12-16 周三)**", "", "- **信号灯与 Regime**：🔴 防守观察"])
+        self.assertIn("  - 上证：3,485.9 → 3,627.6 → 3,657.2", close_lines)
+        close_elems = bu._card_payload("\n".join(close_lines))["card"]["body"]["elements"]
+        self.assertEqual(len(close_elems), 2)
+
+        # Notion parity on premarket with blank lines between metric cards
+        spaced_pre = premarket.replace("\n📊", "\n\n📊").replace("\n📐", "\n\n📐").replace("\n📅", "\n\n📅")
+        blocks = na.convert_to_blocks(spaced_pre, source="🇨🇳 A股", cn_embed_url="")
+        tables = [b for b in blocks if b["type"] == "table"]
+        self.assertEqual(len(tables), 1)
+        self.assertEqual(len(tables[0]["table"]["children"]), 5)  # header + 4 metric cards
+        h3_texts = ["".join(rt["text"]["content"] for rt in b["heading_3"]["rich_text"]) for b in blocks if b["type"] == "heading_3"]
+        self.assertEqual(len(h3_texts), 3)

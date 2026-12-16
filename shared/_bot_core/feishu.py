@@ -143,20 +143,16 @@ def _md_bold_runs(fragment: str) -> str:
 
 
 _LARK_SECTION_HEADERS = (
-    "🔥 今日领涨", "🔥 领涨", "🔥 持续霸榜", "🔁 持续霸榜",
+    "🔥 今日领涨", "🔥 领涨", "🔥 抗跌", "🔥 持续霸榜", "🔁 持续霸榜",
     "❄️ 今日领跌", "❄️ 领跌",
     "⚡ 焦点异动", "⚡ 短讯雷达", "🔧 工程快讯",
     "🔭 盘面核心叙事", "🔭 盘面核心定性", "🔭 盘前核心定性", "🔭 核心叙事",
     "🎯 决策仪表盘", "🎯 交易台风控", "🎯 早盘交易台风控", "🎯 早盘决策仪表盘",
     "🚦 状态定档", "🚦 早盘状态定档",
     "🍰 AI 自选股明细",
-    "⚡ 30秒速览", "📋 30秒速览",
+    "⚡ 30秒速览", "⚡ 30 秒速览", "📋 30秒速览", "📋 30 秒速览",
     "🚀 GitHub", "📰 Hacker News", "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、", "▍",
     "⚡ 开盘前瞻三大", "⚡ 盘外题材补充",
-)
-_LARK_SPACED_SECTION_HEADERS = (
-    "⚡ 30秒速览", "📋 30秒速览", "⚡ 短讯雷达", "🔁 持续霸榜", "🔥 持续霸榜",
-    "🚀 GitHub", "📰 Hacker News", "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、",
 )
 _LARK_HEADER_METRICS = tuple(
     f"{icon} {label}" for icon, labels in MARKET_METRIC_LABELS.items() for label in labels
@@ -166,7 +162,7 @@ _LARK_ITEM_INTERNAL_PREFIXES = (
     "它是干嘛的", "个人 Build", "个人 build",
     "这帖在聊啥", "评论区交锋", "评论区热议", "评论区在吵啥", "评论区亮点", "工程落地启发", "核心要点",
     "板块内领涨", "板块内涨幅", "板块内领跌", "板块内跌幅",
-    "领涨原因", "领跌原因", "领涨 Top", "领跌 Top", "驱动催化", "催化分层",
+    "领涨原因", "领跌原因", "领涨 Top", "抗跌 Top", "领跌 Top", "驱动催化", "催化分层",
     "信号灯状态", "信号灯与 Regime", "早盘信号灯",
     "⚖️", "📏", "👀", "🚨", "💡 分析师", "💡 策略师",
 )
@@ -216,7 +212,7 @@ def html_to_lark_md(text: str) -> list:
         res_line = _md_bold_runs(line)
         res_line = _PLAIN_REF_BOLD_RE.sub(r"\1", res_line)
         res_line = re.sub(r"^(\d+\.)\s+", r"**\1** ", res_line)
-        res_line = re.sub(r"^[·•●▪]\s*", "- ", res_line)
+        res_line = re.sub(r"^(\s*)[·•●▪]\s*", r"\1- ", res_line)
 
         clean_curr = _strip_md_stars(res_line)
         clean_bullet_curr = _strip_md_stars(res_line.lstrip("-•· \t"))
@@ -232,7 +228,6 @@ def html_to_lark_md(text: str) -> list:
                 break
         clean_prev = _strip_md_stars(prev_non_empty)
         prev_is_sec_header = any(clean_prev.startswith(h) for h in _LARK_SECTION_HEADERS)
-        prev_is_spaced_sec_header = any(clean_prev.startswith(h) for h in _LARK_SPACED_SECTION_HEADERS)
         prev_is_metric = any(clean_prev.startswith(m) for m in _LARK_HEADER_METRICS)
         prev_is_star = clean_prev.startswith("⭐")
         prev_is_bullet = _is_bullet_line(prev_non_empty)
@@ -253,11 +248,8 @@ def html_to_lark_md(text: str) -> list:
             continue
 
         if prev_is_sec_header:
-            if prev_is_spaced_sec_header or (curr_is_bullet and not curr_is_internal):
-                if lines and lines[-1].strip():
-                    lines.append("")
-            elif lines and not lines[-1].strip():
-                lines.pop()
+            if lines and lines[-1].strip():
+                lines.append("")
             lines.append(res_line)
             continue
 
@@ -279,8 +271,8 @@ def html_to_lark_md(text: str) -> list:
             continue
 
         if curr_is_metric and prev_is_metric:
-            if lines and not lines[-1].strip():
-                lines.pop()
+            if lines and lines[-1].strip():
+                lines.append("")
             lines.append(res_line)
             continue
 
