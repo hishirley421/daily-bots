@@ -299,12 +299,18 @@ class TestRenderingBoundaries(unittest.TestCase):
             idx = next(i for i, ln in enumerate(lines) if ln.startswith(ruler_bullet))
             self.assertEqual(lines[idx - 1], "", f"missing blank line before {ruler_bullet}")
 
-        # Card 2.0 splits every bullet boundary (3 spaced 🚦 bullets, each sector, ⚡ bullets)
+        # Blank lines between each top-level bullet inside ⚡ 焦点异动个股 and each layer inside 🍰 AI 自选股明细
+        idx_nvda = next(i for i, ln in enumerate(lines) if ln.startswith("- **NVDA (-3.56%)**"))
+        self.assertEqual(lines[idx_nvda - 1], "")
+        idx_chip = next(i for i, ln in enumerate(lines) if ln.startswith("🔌 **芯片层"))
+        self.assertEqual(lines[idx_chip - 1], "")
+
+        # Card 2.0 splits every bullet boundary (3 spaced 🚦 bullets, each sector, 2 spaced ⚡ bullets)
         payload = bu._card_payload("\n".join(lines))
         body = payload["card"]["body"]
         self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
-        # 0: metrics+🔭+🚦 | 1-3: 3 spaced 🚦 bullets | 4: 🔥+sec1 | 5: sec2 | 6: sec4 | 7: ⚡ | 8: ⚡ bullets | 9: 🍰+layers
-        self.assertEqual(len(body["elements"]), 10)
+        # 0: metrics+🔭+🚦 | 1-3: 3 spaced 🚦 bullets | 4: 🔥+sec1 | 5: sec2 | 6: sec4 | 7: ⚡ | 8-9: 2 spaced ⚡ bullets | 10: 🍰+spaced layers
+        self.assertEqual(len(body["elements"]), 11)
         self.assertTrue(body["elements"][1]["content"].startswith("- **信号灯与 Regime**"))
         self.assertTrue(body["elements"][2]["content"].startswith("- **📏 客观价位标尺**"))
         self.assertTrue(body["elements"][3]["content"].startswith("- **👀 前日关注验证"))
@@ -313,11 +319,13 @@ class TestRenderingBoundaries(unittest.TestCase):
         self.assertTrue(body["elements"][6]["content"].startswith("**4. 能源"))
         self.assertEqual(body["elements"][7]["content"], "**⚡ 焦点异动个股**")
         self.assertTrue(body["elements"][8]["content"].startswith("- **ORCL"))
-        self.assertTrue(body["elements"][9]["content"].startswith("**🍰 AI 自选股明细**\n\n⚡ **能源层"))
+        self.assertTrue(body["elements"][9]["content"].startswith("- **NVDA"))
+        self.assertTrue(body["elements"][10]["content"].startswith("**🍰 AI 自选股明细**\n\n⚡ **能源层"))
+        self.assertIn("\n\n🔌 **芯片层", body["elements"][10]["content"])
 
-        # Notion parity: metric table still merges across blank lines, H2/H3 & watchlist table intact
+        # Notion parity: metric table & watchlist table still merge across blank lines, H2/H3 intact
         spaced_draft = "\n".join(
-            ("\n" if i > 0 and ln.startswith(("🧭", "📐", "🪙", "📅", "🍰 <b>AI 自选股</b>：")) else "") + ln
+            ("\n" if i > 0 and ln.startswith(("🧭", "📐", "🪙", "📅", "🍰 <b>AI 自选股</b>：", "🔌")) else "") + ln
             for i, ln in enumerate(draft.splitlines())
         )
         blocks = na.convert_to_blocks(spaced_draft, source="🗽 美股与加密", us_embed_url="")

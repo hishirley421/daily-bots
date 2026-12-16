@@ -164,9 +164,11 @@ _LARK_ITEM_INTERNAL_PREFIXES = (
     "板块内领涨", "板块内涨幅", "板块内领跌", "板块内跌幅",
     "领涨原因", "领跌原因", "领涨 Top", "抗跌 Top", "领跌 Top", "驱动催化", "催化分层",
 )
-_LARK_SPACED_BULLET_PREFIXES = (
-    "信号灯状态", "信号灯与 Regime", "早盘信号灯",
-    "⚖️", "📏", "👀", "🚨", "💡 分析师", "💡 策略师",
+_LARK_SPACED_ITEMS_SECTIONS = (
+    "🚦 状态定档", "🚦 早盘状态定档",
+    "🎯 决策仪表盘", "🎯 交易台风控", "🎯 早盘交易台风控", "🎯 早盘决策仪表盘",
+    "⚡ 焦点异动",
+    "🍰 AI 自选股明细",
 )
 _LARK_BREAK_PREFIXES = (
     *SOURCE_LINK_PREFIXES, "长文：", "**素材**：", "📄 The Details",
@@ -210,6 +212,7 @@ def _split_feishu_elements(md: str) -> list[dict]:
 def html_to_lark_md(text: str) -> list:
     """把 <b>/<a href> 方言的稿件转成飞书卡片 markdown 的行列表（一行一个元素）。"""
     lines = []
+    in_spaced_items_sec = False
     for line in (text or "").split("\n"):
         res_line = _md_bold_runs(line)
         res_line = _PLAIN_REF_BOLD_RE.sub(r"\1", res_line)
@@ -222,11 +225,7 @@ def html_to_lark_md(text: str) -> list:
         curr_is_metric = any(clean_curr.startswith(m) for m in _LARK_HEADER_METRICS)
         curr_is_internal = any(clean_bullet_curr.startswith(p) for p in _LARK_ITEM_INTERNAL_PREFIXES)
         curr_is_bullet = _is_bullet_line(res_line)
-        curr_is_spaced_bullet = (
-            curr_is_bullet
-            and not res_line.startswith((" ", "\t"))
-            and any(clean_bullet_curr.startswith(p) for p in _LARK_SPACED_BULLET_PREFIXES)
-        )
+        curr_is_indented = res_line.startswith((" ", "\t"))
 
         prev_non_empty = ""
         for prev in reversed(lines):
@@ -244,7 +243,11 @@ def html_to_lark_md(text: str) -> list:
                 lines.append("")
             continue
 
+        if clean_curr.startswith(("---", "━━━")):
+            in_spaced_items_sec = False
+
         if curr_is_sec_header:
+            in_spaced_items_sec = any(clean_curr.startswith(h) for h in _LARK_SPACED_ITEMS_SECTIONS)
             if res_line.startswith("**") and res_line.endswith("**") and res_line.count("**") == 2:
                 res_line = f"**{strip_heading_instructions(res_line[2:-2])}**"
             else:
@@ -260,7 +263,7 @@ def html_to_lark_md(text: str) -> list:
             lines.append(res_line)
             continue
 
-        if curr_is_spaced_bullet:
+        if in_spaced_items_sec and not curr_is_indented:
             if lines and lines[-1].strip():
                 lines.append("")
             lines.append(res_line)
