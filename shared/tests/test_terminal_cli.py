@@ -1137,7 +1137,11 @@ class TestAuditCliAndSafetyFixes(unittest.TestCase):
         self.assertIn("**🚀 一、GitHub 今日新星榜（Daily 新面孔）**", lark_lines)
         self.assertIn("**📰 二、Hacker News 热榜 Top 8**", lark_lines)
         idx_gh = lark_lines.index("**🚀 一、GitHub 今日新星榜（Daily 新面孔）**")
-        self.assertTrue(lark_lines[idx_gh + 1].startswith("**1.** **[a/b](https://github.com/a/b)**"))
+        self.assertEqual(lark_lines[idx_gh + 1], "")
+        self.assertTrue(lark_lines[idx_gh + 2].startswith("**1.** **[a/b](https://github.com/a/b)**"))
+        idx_hn = lark_lines.index("**📰 二、Hacker News 热榜 Top 8**")
+        self.assertEqual(lark_lines[idx_hn + 1], "")
+        self.assertTrue(lark_lines[idx_hn + 2].startswith("**1.** **[HN 标题](https://example.com/1)**"))
 
         blocks = na.convert_to_blocks(draft, source="🐙 GitHub & HN")
         types_texts = [

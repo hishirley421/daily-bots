@@ -154,8 +154,9 @@ _LARK_SECTION_HEADERS = (
     "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、", "▍",
     "⚡ 开盘前瞻三大", "⚡ 盘外题材补充",
 )
-_LARK_LIST_SECTION_HEADERS = (
+_LARK_SPACED_SECTION_HEADERS = (
     "⚡ 30秒速览", "📋 30秒速览", "⚡ 短讯雷达", "🔁 持续霸榜", "🔥 持续霸榜",
+    "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、",
 )
 _LARK_HEADER_METRICS = tuple(
     f"{icon} {label}" for icon, labels in MARKET_METRIC_LABELS.items() for label in labels
@@ -231,7 +232,7 @@ def html_to_lark_md(text: str) -> list:
                 break
         clean_prev = _strip_md_stars(prev_non_empty)
         prev_is_sec_header = any(clean_prev.startswith(h) for h in _LARK_SECTION_HEADERS)
-        prev_is_list_sec_header = any(clean_prev.startswith(h) for h in _LARK_LIST_SECTION_HEADERS)
+        prev_is_spaced_sec_header = any(clean_prev.startswith(h) for h in _LARK_SPACED_SECTION_HEADERS)
         prev_is_metric = any(clean_prev.startswith(m) for m in _LARK_HEADER_METRICS)
         prev_is_star = clean_prev.startswith("⭐")
         prev_is_bullet = _is_bullet_line(prev_non_empty)
@@ -252,7 +253,7 @@ def html_to_lark_md(text: str) -> list:
             continue
 
         if prev_is_sec_header:
-            if curr_is_bullet and (prev_is_list_sec_header or not curr_is_internal):
+            if prev_is_spaced_sec_header or (curr_is_bullet and not curr_is_internal):
                 if lines and lines[-1].strip():
                     lines.append("")
             elif lines and not lines[-1].strip():

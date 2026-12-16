@@ -162,9 +162,11 @@ class TestRenderingBoundaries(unittest.TestCase):
         lines = bu.html_to_lark_md(bu.sanitize_html(draft))
         # (3a) Blank line between 30秒速览 and bullets
         self.assertEqual(lines[2:5], ["**⚡ 30秒速览**", "", "- 🛠️ **今日新轮子精选**：a/b。"])
-        # (3b) Blank line between last 30秒速览 bullet and GitHub section heading
+        # (3b) Blank line between last 30秒速览 bullet and GitHub section heading, and before item 1
         idx_gh = lines.index("**🚀 一、GitHub 今日新星榜（Daily 新面孔）**")
         self.assertEqual(lines[idx_gh - 1], "")
+        self.assertEqual(lines[idx_gh + 1], "")
+        self.assertTrue(lines[idx_gh + 2].startswith("**1.** **[a/b]"))
         # (3c) Blank line between 持续霸榜熟面孔 heading and its bullets
         idx_rec = lines.index("**🔁 持续霸榜熟面孔**")
         self.assertEqual(lines[idx_rec + 1], "")
@@ -172,11 +174,13 @@ class TestRenderingBoundaries(unittest.TestCase):
         # (3d) Trailing （见 MM月DD日 推送） never leaks raw **
         self.assertNotIn("**（见", "\n".join(lines))
         self.assertIn("自主代理（见 12月13日 推送）", lines[idx_rec + 2])
-        # (3e) Blank line between last recurring bullet and HN section heading
+        # (3e) Blank line between last recurring bullet and HN section heading, and before item 1
         idx_hn = lines.index("**📰 二、Hacker News 热榜 Top 8**")
         self.assertEqual(lines[idx_hn - 1], "")
-        self.assertIn("（见 12月15日 推送）", lines[idx_hn + 2])
-        self.assertNotIn("**（见 12月15日 推送）**", lines[idx_hn + 2])
+        self.assertEqual(lines[idx_hn + 1], "")
+        self.assertTrue(lines[idx_hn + 2].startswith("**1.** **[HN 标题一]"))
+        self.assertIn("（见 12月15日 推送）", lines[idx_hn + 3])
+        self.assertNotIn("**（见 12月15日 推送）**", lines[idx_hn + 3])
 
         # Card 2.0 elements split around both bullet blocks (30秒速览 and 持续霸榜熟面孔)
         payload = bu._card_payload("\n".join(lines))
