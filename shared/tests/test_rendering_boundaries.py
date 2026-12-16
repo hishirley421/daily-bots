@@ -150,12 +150,12 @@ class TestRenderingBoundaries(unittest.TestCase):
             "<b>⚡ 30秒速览</b>\n\n"
             "- 🛠️ <b>今日新轮子精选</b>：a/b。\n"
             "- 🔥 <b>HN 极客圈在吵啥</b>：零日漏洞。\n\n"
-            "<b>🚀 一、GitHub 今日新星榜（Daily 新面孔）</b>\n\n"
+            "<b>🚀 GitHub 今日新星榜（Daily 新面孔）</b>\n\n"
             '<b>1.</b> <a href="https://github.com/a/b"><b>a/b</b></a>（工具 · Rust · ★ 1,000 · 今日 +50）\n'
             "项目正文。\n\n"
             "<b>🔁 持续霸榜熟面孔</b>\n"
             '· <a href="https://github.com/c/d"><b>c/d</b></a>（Python · 今日 +100）—— 自主代理<b>（见 12月13日 推送）</b>\n\n'
-            "<b>📰 二、Hacker News 热榜 Top 8</b>\n\n"
+            "<b>📰 Hacker News 热榜 Top 8</b>\n\n"
             '<b>1.</b> <a href="https://example.org/hn1"><b>HN 标题一</b></a>\n'
             '简要回顾，详见 <a href="https://news.ycombinator.com/item?id=1">HN 讨论</a>。<b>（见 12月15日 推送）</b>'
         )
@@ -163,7 +163,7 @@ class TestRenderingBoundaries(unittest.TestCase):
         # (3a) Blank line between 30秒速览 and bullets
         self.assertEqual(lines[2:5], ["**⚡ 30秒速览**", "", "- 🛠️ **今日新轮子精选**：a/b。"])
         # (3b) Blank line between last 30秒速览 bullet and GitHub section heading, and before item 1
-        idx_gh = lines.index("**🚀 一、GitHub 今日新星榜（Daily 新面孔）**")
+        idx_gh = lines.index("**🚀 GitHub 今日新星榜（Daily 新面孔）**")
         self.assertEqual(lines[idx_gh - 1], "")
         self.assertEqual(lines[idx_gh + 1], "")
         self.assertTrue(lines[idx_gh + 2].startswith("**1.** **[a/b]"))
@@ -175,7 +175,7 @@ class TestRenderingBoundaries(unittest.TestCase):
         self.assertNotIn("**（见", "\n".join(lines))
         self.assertIn("自主代理（见 12月13日 推送）", lines[idx_rec + 2])
         # (3e) Blank line between last recurring bullet and HN section heading, and before item 1
-        idx_hn = lines.index("**📰 二、Hacker News 热榜 Top 8**")
+        idx_hn = lines.index("**📰 Hacker News 热榜 Top 8**")
         self.assertEqual(lines[idx_hn - 1], "")
         self.assertEqual(lines[idx_hn + 1], "")
         self.assertTrue(lines[idx_hn + 2].startswith("**1.** **[HN 标题一]"))
@@ -187,13 +187,15 @@ class TestRenderingBoundaries(unittest.TestCase):
         body = payload["card"]["body"]
         self.assertEqual(body["vertical_spacing"], bu._FEISHU_LIST_VERTICAL_SPACING)
         self.assertEqual(len(body["elements"]), 5)
-        self.assertTrue(body["elements"][2]["content"].startswith("**🚀 一、GitHub 今日新星榜"))
+        self.assertTrue(body["elements"][2]["content"].startswith("**🚀 GitHub 今日新星榜"))
         self.assertTrue(body["elements"][2]["content"].endswith("**🔁 持续霸榜熟面孔**"))
         self.assertTrue(body["elements"][3]["content"].startswith("- **[c/d]"))
-        self.assertTrue(body["elements"][4]["content"].startswith("**📰 二、Hacker News 热榜 Top 8**"))
+        self.assertTrue(body["elements"][4]["content"].startswith("**📰 Hacker News 热榜 Top 8**"))
 
-        # Notion parity: recurring toggle still counts the plain （见 ... 推送） item cleanly
+        # Notion parity: recurring toggle still counts the plain （见 ... 推送） item cleanly and preserves H2 headings
         blocks = na.convert_to_blocks(draft, source="🐙 GitHub & HN")
+        h2_texts = ["".join(rt["text"]["content"] for rt in b["heading_2"]["rich_text"]) for b in blocks if b["type"] == "heading_2"]
+        self.assertEqual(h2_texts, ["🚀 GitHub 今日新星榜（Daily 新面孔）", "📰 Hacker News 热榜 Top 8"])
         toggles = [b for b in blocks if b["type"] == "heading_3" and b["heading_3"].get("is_toggleable")]
         self.assertEqual(len(toggles), 1)
         toggle_title = "".join(rt["text"]["content"] for rt in toggles[0]["heading_3"]["rich_text"])

@@ -151,12 +151,12 @@ _LARK_SECTION_HEADERS = (
     "🚦 状态定档", "🚦 早盘状态定档",
     "🍰 AI 自选股明细",
     "⚡ 30秒速览", "📋 30秒速览",
-    "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、", "▍",
+    "🚀 GitHub", "📰 Hacker News", "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、", "▍",
     "⚡ 开盘前瞻三大", "⚡ 盘外题材补充",
 )
 _LARK_SPACED_SECTION_HEADERS = (
     "⚡ 30秒速览", "📋 30秒速览", "⚡ 短讯雷达", "🔁 持续霸榜", "🔥 持续霸榜",
-    "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、",
+    "🚀 GitHub", "📰 Hacker News", "🚀 一、", "🚀 二、", "🔥 一、", "🔥 二、", "📰 一、", "📰 二、",
 )
 _LARK_HEADER_METRICS = tuple(
     f"{icon} {label}" for icon, labels in MARKET_METRIC_LABELS.items() for label in labels

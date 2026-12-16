@@ -248,7 +248,7 @@ def _try_consume_gh_toggle(lines: list[str], idx: int, plain_clean: str) -> tupl
 
 def _handle_gh_line(lines: list[str], idx: int, line: str, plain_clean: str) -> tuple[dict | None, int]:
     """Handle GitHub & HN section headings, numbered H3 entries, and merged metadata lines."""
-    if any(plain_clean.startswith(p) for p in ("🚀 一、", "🔥 一、", "🔥 二、", "📰 二、", "🚀 首次上榜")):
+    if any(plain_clean.startswith(p) for p in ("🚀 GitHub", "📰 Hacker News", "🚀 一、", "🔥 一、", "🔥 二、", "📰 二、", "🚀 首次上榜")):
         return _h_block(2, plain_clean), idx + 1
     line_no_hash = re.sub(r"^#{1,3}\s*", "", line).strip()
     if re.match(r"^(?:<b>|\*\*)?\d+\.(?:</b>|\*\*)?\s*(?:<a\b|\[|<b\b|\*\*)", line_no_hash, re.I):
