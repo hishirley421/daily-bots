@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Create GitHub Release for tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping."
+            exit 0
+          fi
+
+          TAG_MSG=""
+          if [[ "$(git for-each-ref --format='%(objecttype)' "refs/tags/$TAG")" == "tag" ]]; then
+            TAG_MSG="$(git for-each-ref --format='%(contents)' "refs/tags/$TAG" | sed -e 's/[[:space:]]*$//')"
+          fi
+
+          args=(
+            release create "$TAG"
+            --verify-tag
+            --title "$TAG"
+            --generate-notes
+          )
+
+          if [[ "$TAG" == *-* ]]; then
+            args+=(--prerelease)
+          else
+            args+=(--latest)
+          fi
+
+          if [[ -n "$TAG_MSG" ]]; then
+            args+=(--notes "$TAG_MSG")
+          fi
+
+          gh "${args[@]}"
