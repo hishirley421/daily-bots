@@ -178,7 +178,7 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 | :--- | :--- |
 | [`docs/SETUP.md`](./docs/SETUP.md) · [`.env.example`](./.env.example) | 完整环境变量、Notion 6 字段建表规范、无头 `crontab` 部署、自定义 LLM 适配器与运维命令 |
 | [`shared/README.md`](./shared/README.md) | 共享运行时（`_bot_core`、`_notion`、`quant_utils`、`samples`）、核心工程亮点与 283 Python + 5 JS 离线单测 |
-| [`shared/scheduled-tasks/README.md`](./shared/scheduled-tasks/README.md) | 全部 3 条流水线的 `SKILL.md` 调度规范与每周独立 Reviewer 巡检 |
+| [`shared/scheduled-tasks/README.md`](./shared/scheduled-tasks/README.md) | 全部 3 条流水线的 `SKILL.md` 调度规范与双周独立 Reviewer 巡检 |
 | [`AGENTS.md`](./AGENTS.md) | 跨 Code Agent 架构铁律、三端渲染契约与推前验证门禁 |
 | [`docs/tv-dashboard.html`](./docs/tv-dashboard.html) · [`docs/cn-dashboard.html`](./docs/cn-dashboard.html) | 可嵌入 Notion 的美股与 A 股交互式行情看板 |
 

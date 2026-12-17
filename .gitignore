@@ -13,6 +13,10 @@ watchlist.json
 # Local Personal Workspace Rules
 GEMINI.md
 
+# Local Isolated Worktrees & Audit Plans (NEVER commit to public repo)
+.worktrees/
+plans/
+
 # Runtime Logs, Drafts & State
 logs/
 **/logs/
