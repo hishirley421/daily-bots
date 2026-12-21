@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    A["09:00 CST Daily<br/>Stage 2/3 · ai-builder fetch"] --> B["Load Dedup Pools<br/>Stage 1 ledger + 7d URLs<br/>+ 5d self headlines"]
+    A["09:00 CST Daily<br/>Stage 2/3 · prefetch / render"] --> B["Load Dedup Pools<br/>Stage 1 ledger + 7d URLs<br/>+ 5d self headlines"]
     B --> C["X List 24h Funnel<br/>Central Feed / SocialData / X v2<br/>CAP=2 · Top-40 Pool"]
     C --> D["2-Stage Enrichment<br/>Articles, Threads &amp; Blogs<br/>+ Ad-Filtered Top Replies"]
     D -- "0 kept" --> Y["NO_TWEETS"]

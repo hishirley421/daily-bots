@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    A["09:00 CST Daily<br/>Stage 1/3 · ai-news fetch"] --> B{"Ran today<br/>or proxy?"}
+    A["09:00 CST Daily<br/>Stage 1/3 · prefetch / fetch"] --> B{"Ran today<br/>or proxy?"}
     B -- "Fail" --> X["SKIP_ALREADY_RAN<br/>/ SKIP_PROXY"]
     B -- "Pass" --> C["Parallel Fetch<br/>TLDR 48h + 6 RSS<br/>(24h; Ars 48h)"]
     C --> D["Filter &amp; Dedup<br/>7d sent_urls + 8-thread<br/>full-text (&lt;= 28)"]

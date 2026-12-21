@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    A["09:00 CST Daily<br/>Stage 3/3 · github-hn fetch"] --> B["Parallel Fetch (sources.py)<br/>GitHub fresh-first + README<br/>HN Top/Best + Algolia + 5 comments"]
+    A["09:00 CST Daily<br/>Stage 3/3 · prefetch / render"] --> B["Parallel Fetch (sources.py)<br/>GitHub fresh-first + README<br/>HN Top/Best + Algolia + 5 comments"]
     B --> C["Cross-Day &amp; Cross-Bot<br/>30d seen_history (🆕/🔁)<br/>+ 4d Stages 1-2 ledger"]
     C --> D{"Day?"}
     D -- "Mon-Sat" --> E1["FETCH_OK<br/>prompt.md"]

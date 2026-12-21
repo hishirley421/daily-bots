@@ -62,7 +62,7 @@
         <rect x="268" y="68" width="60" height="12" rx="2" fill="none" stroke="#424a53" stroke-width="0.8" stroke-opacity="0.40"/>
         <text x="298" y="77" fill="#57606a" font-size="7" font-family="'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">02 · DEDUP</text>
         <text x="348" y="98" fill="#1f2328" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif" text-anchor="middle">X &amp; AI Builder</text>
-        <text x="348" y="114" fill="#57606a" font-size="9" font-family="'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" text-anchor="middle">X List · top replies</text>
+        <text x="348" y="114" fill="#57606a" font-size="9" font-family="'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" text-anchor="middle">Central Feed · X List</text>
         <rect x="476" y="60" width="176" height="64" rx="6" fill="#f7f7f5"/>
         <rect x="476" y="60" width="176" height="64" rx="6" fill="#ffffff" stroke="#424a53" stroke-width="1"/>
         <rect x="484" y="68" width="60" height="12" rx="2" fill="none" stroke="#424a53" stroke-width="0.8" stroke-opacity="0.40"/>
