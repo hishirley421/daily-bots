@@ -540,8 +540,29 @@ class TestDraftBackendsAndDoctor(unittest.TestCase):
             self.assertIn("BOT_AGENT_CMD 语法无效", out)
             self.assertIn("代理已设置", out)
             self.assertIn("本地代理连通", out)
-            self.assertIn("X List (twitterapi.io):", out)
+            self.assertIn("X List (legacy twitterapi.io):", out)
             self.assertEqual(mock_run.call_args.args[0][0], "/custom/py")
+
+    def test_doctor_recognizes_central_feed_and_socialdata_for_ai_builder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "shared").mkdir()
+            (root / "ai-builder-bot").mkdir()
+            (root / ".env").write_text(
+                "BUILDER_CENTRAL_FEED_URL=https://example.com/feed-x.json\nSOCIALDATA_API_KEY=sd_secret\nX_LIST_ID=2122626655709729074\n",
+                encoding="utf-8",
+            )
+            fake_proc = MagicMock(returncode=0, stdout="✓ X List 测试成功（central_feed）\n", stderr="")
+            buf = io.StringIO()
+            with patch.dict(os.environ, {"BOT_PLIST_PREFIX": ""}, clear=True), \
+                 patch.object(term.subprocess, "run", return_value=fake_proc) as mock_run, \
+                 redirect_stdout(buf):
+                rc = term.run_doctor(root, online=True, color=False)
+            self.assertEqual(rc, 0)
+            out = buf.getvalue()
+            self.assertIn("ai-builder (X List): 已配置 中央 Feed + SocialData + X_LIST_ID", out)
+            self.assertIn("X List (中央 Feed / SocialData):", out)
+            mock_run.assert_called_once()
 
     def test_status_table_distinguishes_warn_and_no_news_and_draft_paths(self):
         with tempfile.TemporaryDirectory() as tmp:

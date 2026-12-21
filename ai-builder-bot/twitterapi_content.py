@@ -1,4 +1,4 @@
-"""Normalize X post and article content returned by twitterapi.io."""
+"""Normalize X post, Note Tweet, quote, and X Article payloads across X backends (SocialData, X API v2, legacy twitterapi.io)."""
 
 from __future__ import annotations
 
@@ -309,7 +309,7 @@ def _format_tweet_text_twitterapi(tweet_obj: dict) -> str:
             _extract_tweet_raw_text_twitterapi(qt),
             _twitterapi_url_pairs(qt),
             strip_x_article=_has_x_article_twitterapi(qt),
-        ).replace("\n", " ").strip()[:600]
+        ).replace("\n", " ").strip()[:1600]
         if q_text or q_url:
             text = f"{text}\n[引用 @{q_user} ({q_url})]: {q_text}".strip()
     return text

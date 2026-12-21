@@ -134,7 +134,7 @@ QUICK_COMMAND_ROWS: tuple[tuple[str, str], ...] = (
     ("dbot us-news", "美股要闻（30秒速览 + 4–5 星精选）"),
     ("dbot cn", "A 股开盘前瞻 / 收盘复盘（加 -pre / -close 指定）"),
     ("dbot ai", "AI 产业日报（模型 / 算力 / 投融资 / 机器人）"),
-    ("dbot x", "X 热点 & AI Builder（需 TWITTERAPI_IO_KEY + X_LIST_ID）"),
+    ("dbot x", "X 热点 & AI Builder（支持中央 Feed 零成本复用 / SocialData / X API v2）"),
     ("dbot gh / hn / gh-hn", "GitHub 新星（--all 含熟面孔）/ HN Top 8 / 完整合刊"),
     ("dbot ai-daily", "AI 三合一联播（ai + x + gh-hn，支持复合模型）"),
     ("dbot market / today", "市场联播（us + us-news + cn）/ 今日全部 5 栏目总览"),
@@ -1297,12 +1297,28 @@ def run_doctor(
 
     print(f"\n{_section('[1] 数据抓取层（Fetch）:')}")
     print(f"  {_tag('OK')} ai-news / github-hn / us-stock / a-share: 4/5 模块免费直抓，无需 API Key")
-    x_key_ok = bool((builder_env.get("TWITTERAPI_IO_KEY") or "").strip())
+    x_central_ok = bool((builder_env.get("BUILDER_CENTRAL_FEED_URL") or "").strip())
+    x_socialdata_ok = bool((builder_env.get("SOCIALDATA_API_KEY") or "").strip())
+    x_v2_ok = bool((builder_env.get("X_BEARER_TOKEN") or "").strip())
+    x_legacy_ok = bool((builder_env.get("TWITTERAPI_IO_KEY") or "").strip())
+    x_key_ok = x_socialdata_ok or x_v2_ok or x_legacy_ok
     x_list_ok = bool((builder_env.get("X_LIST_ID") or "").strip())
-    if x_key_ok and x_list_ok:
-        print(f"  {_tag('OK')} ai-builder (X List): TWITTERAPI_IO_KEY 与 X_LIST_ID 已配置")
+    x_sources: list[str] = []
+    if x_central_ok:
+        x_sources.append("中央 Feed")
+    if x_socialdata_ok:
+        x_sources.append("SocialData")
+    if x_v2_ok:
+        x_sources.append("X API v2")
+    if x_legacy_ok:
+        x_sources.append("legacy twitterapi.io")
+    x_ready = x_central_ok or (x_key_ok and x_list_ok)
+    if x_ready:
+        source_desc = " + ".join(x_sources)
+        list_note = " + X_LIST_ID" if x_list_ok else ""
+        print(f"  {_tag('OK')} ai-builder (X List): 已配置 {source_desc}{list_note}")
     else:
-        print(f"  {_tag('OPTIONAL')} ai-builder (dbot x): 未配置 TWITTERAPI_IO_KEY / X_LIST_ID（不影响其余 4 个 Bot）")
+        print(f"  {_tag('OPTIONAL')} ai-builder (dbot x): 未配置 BUILDER_CENTRAL_FEED_URL 或 SOCIALDATA_API_KEY / X_BEARER_TOKEN + X_LIST_ID（不影响其余 4 个 Bot）")
     exa_env_paths = (root / "us stock bot" / ".env", root / "a-share-bot" / ".env", root / "shared" / ".env", root / ".env")
     exa_key_ok = bool(read_env_value("EXA_API_KEY", env=shared_env, dotenv_paths=exa_env_paths))
     exa_flag = read_env_value("ENABLE_EXA_ENRICH", env=shared_env, dotenv_paths=exa_env_paths).strip().lower()
@@ -1433,7 +1449,8 @@ def run_doctor(
                 print(f"  {_tag('FAIL')} Notion 数据库校验异常: {redact_secrets(str(exc))}")
                 hard_fail = True
 
-        if x_key_ok and x_list_ok:
+        if x_ready:
+            x_backend_label = " / ".join(x_sources) if x_sources else "X List"
             env_copy = dict(os.environ)
             env_copy.update(builder_env)
             py_exe = (builder_env.get("BOT_PYTHON") or shared_env.get("BOT_PYTHON") or "").strip() or sys.executable
@@ -1449,15 +1466,15 @@ def run_doctor(
                     timeout=35,
                 )
             except (subprocess.TimeoutExpired, OSError) as exc:
-                print(f"  {_tag('FAIL')} X List (twitterapi.io): {redact_secrets(str(exc))}")
+                print(f"  {_tag('FAIL')} X List ({x_backend_label}): {redact_secrets(str(exc))}")
                 hard_fail = True
             else:
                 if proc.returncode == 0:
                     summary_line = next((ln.strip() for ln in proc.stdout.splitlines() if ln.strip()), "连通成功")
-                    print(f"  {_tag('OK')} X List (twitterapi.io): {summary_line}")
+                    print(f"  {_tag('OK')} X List ({x_backend_label}): {summary_line}")
                 else:
                     err_line = redact_secrets((proc.stderr or proc.stdout or "").strip().splitlines()[-1] if (proc.stderr or proc.stdout) else "连接失败")
-                    print(f"  {_tag('FAIL')} X List (twitterapi.io): {err_line}")
+                    print(f"  {_tag('FAIL')} X List ({x_backend_label}): {err_line}")
                     hard_fail = True
 
     print(f"\n{format_quick_commands(color=use_color)}")

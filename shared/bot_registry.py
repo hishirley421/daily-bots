@@ -41,7 +41,7 @@ BOTS: dict[str, dict] = {
         "no_news_msg": "今天 X List 窗口内没有可用新推文，未出稿（非故障）",
         "stale_key": "",
         "zero_key": "",
-        "min_metrics": [("tweets", 5, "本次仅 {val} 条推文，请检查 X List 与 twitterapi.io Key 状态")],
+        "min_metrics": [("tweets", 5, "本次仅 {val} 条推文，请检查 X List、中央 Feed 或 SocialData / X API Key 状态")],
     },
     "github-hn": {
         "aliases": ("github-hn-bot", "gh-hn", "github"),

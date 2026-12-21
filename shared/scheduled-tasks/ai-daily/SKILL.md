@@ -48,7 +48,9 @@ python3 run.py ai-news send --async-notion
 按文末规则核对本次飞书送达和账本，再进入第二部分。后台 Notion 归档可以继续运行。
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-## 第二部分（第 2 棒）：X 热点 & AI Builder（纯 X List · HN 风格高赞高评）
+## 第二部分（第 2 棒）：X 热点 & AI Builder（纯 X List · 中央 Feed 零成本复用 + SocialData / X API v2 自动兜底）
+
+> 数据源说明：`ai-builder` 优先零成本复用 `BUILDER_CENTRAL_FEED_URL`（由 `awesome-builder-brief` 每日 `08:30 CST` 自动刷新的 `feeds/feed-x.json`）并在本地执行私域跨 Bot 账本与 7 天已播去重；仅当中央 Feed 缺失、超时（默认 `12h`）或不可达时自动回退直连 `SOCIALDATA_API_KEY` / `X_BEARER_TOKEN`。
 
 ### 步骤 1 — 本地渲染最新账本过滤上下文（优先使用原始缓存）
 ```bash
@@ -59,7 +61,7 @@ python3 run.py render ai-builder
 - `=== FETCH_OK ===`：使用 `read_file` 读取 `ai-builder-bot/logs/last_context.txt` 与 `ai-builder-bot/prompt.md`，进入步骤 2。
 
 ### 步骤 2 — 写稿（可按需委派隔离上下文子代理起草）
-按当棒 prompt 写稿，用 `write_file`（`Overwrite: true`）写入 `ai-builder-bot/logs/report_draft.txt`。
+按 `ai-builder-bot/prompt.md` 写稿（严格遵守单事件内聚原则，严禁把互无引用关系的独立发布/融资硬拼入同一主帖；无评论区素材时绝不脑补评论观点），用 `write_file`（`Overwrite: true`）写入 `ai-builder-bot/logs/report_draft.txt`。
 
 ### 步骤 3 — 发送与核对
 ```bash

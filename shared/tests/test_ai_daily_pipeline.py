@@ -365,8 +365,8 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
                 "isQuote": False,
                 "has_article": idx in (0, 2),
                 "article_title": "Full Long Art" if idx == 0 else ("Huge Art" if idx == 2 else ""),
-                "article_full_text": ("A" * 12000) if idx == 0 else (("C" * 35000) if idx == 2 else ""),
-                "ext_excerpts": [("https://example.com/blog", "B" * 6000)] if idx == 1 else [],
+                "article_full_text": ("A" * 12000) if idx == 0 else (("C" * 55000) if idx == 2 else ""),
+                "ext_excerpts": [("https://example.com/blog", "B" * 7500)] if idx == 1 else [],
                 "thread_parts": [{"id": "9001", "text": "Part 2 of the builder thread", "url": "https://x.com/builder0/status/9001"}] if idx == 0 else [],
                 "top_replies": [],
                 "is_repeat_ext": False,
@@ -396,20 +396,20 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
         self.assertIn("其余 5 条低热度推文已省略", ctx)
         # 12k X Article is preserved completely without old 3500-char cutoff
         self.assertIn("A" * 12000, ctx)
-        # Oversized 35k X Article caps at 30000 and emits an explicit warning instead of silent truncation
-        self.assertIn("C" * 30000, ctx)
-        self.assertNotIn("C" * 30001, ctx)
-        self.assertIn("原文共 35000 字符，已按 BUILDER_ARTICLE_MAX_CHARS=30000 截断", ctx)
-        # External blog excerpt cap raised to 4000
-        self.assertIn("B" * 4000, ctx)
-        self.assertNotIn("B" * 4001, ctx)
+        # Oversized 55k X Article caps at 50000 and emits an explicit warning instead of silent truncation
+        self.assertIn("C" * 50000, ctx)
+        self.assertNotIn("C" * 50001, ctx)
+        self.assertIn("原文共 55000 字符，已按 BUILDER_ARTICLE_MAX_CHARS=50000 截断", ctx)
+        # External blog excerpt cap raised to 6000
+        self.assertIn("B" * 6000, ctx)
+        self.assertNotIn("B" * 6001, ctx)
         # Stitched author self-thread renders cleanly
         self.assertIn("[作者长线程续篇（共 1 条，已按时间拼接）]:", ctx)
         self.assertIn("(2) Part 2 of the builder thread", ctx)
         # Setting BUILDER_ARTICLE_MAX_CHARS=0 disables truncation completely
         with patch.object(br, "_ARTICLE_EXCERPT_CHARS", 0):
             ctx_unbounded = br._format_context(rows[:3], stats)
-        self.assertIn("C" * 35000, ctx_unbounded)
+        self.assertIn("C" * 55000, ctx_unbounded)
         self.assertNotIn("已按 BUILDER_ARTICLE_MAX_CHARS", ctx_unbounded)
 
     def test_long_x_article_partial_inline_fetches_full_body_and_supports_body_blocks(self):
@@ -977,12 +977,14 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
         }
         sd_art_resp = MagicMock(status_code=200)
         sd_art_resp.json.return_value = {
-            "markdown_source": "article",
+            "markdown_source": "blocks",
             "markdown": "# Kernel Fusion\n\nDetailed SocialData article markdown body.",
             "article": {"title": "Kernel Fusion"},
         }
-        sd_comments_resp = MagicMock(status_code=200)
-        sd_comments_resp.json.return_value = {
+        sd_comments_500 = MagicMock(status_code=500)
+        sd_comments_500.json.return_value = {"status": "error", "message": "temporary upstream failure"}
+        sd_search_resp = MagicMock(status_code=200)
+        sd_search_resp.json.return_value = {
             "tweets": [
                 {
                     "id_str": "6099",
@@ -997,17 +999,25 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
                 }
             ]
         }
+        sd_call_order = []
 
         def fake_sd_get(path, *, params=None, api_key="", **kwargs):
             if path == "/twitter/list/12345/tweets":
                 return sd_list_resp
             if path == "/v2/twitter/article/6001":
+                sd_call_order.append("article")
                 return sd_art_resp
             if path == "/twitter/tweets/6001/comments":
-                return sd_comments_resp
+                sd_call_order.append("comments")
+                return sd_comments_500
+            if path == "/twitter/search":
+                sd_call_order.append("search")
+                self.assertEqual((params or {}).get("query"), "conversation_id:6001")
+                return sd_search_resp
             raise AssertionError(f"Unexpected SocialData path: {path}")
 
         with patch.object(br, "_socialdata_get", side_effect=fake_sd_get), \
+             patch.object(br.time, "sleep", return_value=None), \
              patch.dict(os.environ, {"BUILDER_CENTRAL_FEED_URL": "", "SOCIALDATA_API_KEY": "sd-key", "X_API_PROVIDER": "auto"}, clear=False):
             sd_rows, sd_stats = br._fetch_x_list(12345, set(), enrich_details=True)
 
@@ -1016,6 +1026,41 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
         self.assertEqual(len(sd_rows), 1)
         self.assertIn("Detailed SocialData article markdown body.", sd_ctx)
         self.assertIn("Great fusion benchmarks—how does SRAM spill behave on H100?", sd_ctx)
+        self.assertLess(sd_call_order.index("article"), sd_call_order.index("comments"))
+        self.assertIn("search", sd_call_order)
+
+        # Verify central feed does not duplicate [Quoted ...] blocks into a second [引用 ...] block
+        feed_doc = {
+            "generated_at": fresh_iso,
+            "list_id": "12345",
+            "items": [
+                {
+                    "id": "8888",
+                    "author_handle": "alice",
+                    "author_name": "Alice",
+                    "url": "https://x.com/alice/status/8888",
+                    "created_at": fresh_iso,
+                    "text": "Strong reaction\n[Quoted @bob (https://x.com/bob/status/8887)]: Detailed quoted announcement.",
+                    "quoted_tweet": {
+                        "author_handle": "bob",
+                        "url": "https://x.com/bob/status/8887",
+                        "text": "Detailed quoted announcement.",
+                    },
+                    "likes": 200,
+                    "replies": 20,
+                    "retweets": 10,
+                    "quotes": 3,
+                }
+            ],
+        }
+        mock_cf_resp = MagicMock(status_code=200)
+        mock_cf_resp.json.return_value = feed_doc
+        mock_cf_sess = MagicMock()
+        mock_cf_sess.get.return_value = mock_cf_resp
+        with patch.object(br, "get_thread_session", return_value=mock_cf_sess):
+            cf_rows, _ = br._fetch_x_list_central_feed("https://example.com/feed-x.json", 12345, set())
+        self.assertEqual(cf_rows[0]["text"].count("Detailed quoted announcement."), 1)
+        self.assertNotIn("[引用 @bob", cf_rows[0]["text"])
 
         # 2. Official X API v2: /lists/{id}/tweets with note_tweet + article.plain_text
         v2_resp = MagicMock(status_code=200)

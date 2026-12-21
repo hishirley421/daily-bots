@@ -11,7 +11,7 @@ The central shared infrastructure used by all **5 active bots** in `daily-bots`,
 ```mermaid
 flowchart LR
     CLI["run.py / dbot CLI<br/>status · doctor · fetch<br/>render · send · reconcile"] --> REG["bot_registry.py &amp; env_loader.py<br/>5-Bot Metadata · .env / Plist"]
-    Specs["scheduled-tasks/ (4 SKILL.md)<br/>tests/ (283 Python + 5 JS)"] -.-> PyCore
+    Specs["scheduled-tasks/ (4 SKILL.md)<br/>tests/ (287 Python + 5 JS)"] -.-> PyCore
     subgraph PyCore["shared/ Python Core"]
         direction LR
         BU["bot_utils.py -&gt; _bot_core/<br/>network · runtime · ledger · feishu<br/>delivery · progress · terminal · exa"]
@@ -42,7 +42,7 @@ flowchart LR
 | **`notion_reconcile.py`** | Scans local `*/logs/archive/` drafts against `run.jsonl` to find and backfill any reports whose Notion sync previously failed (`--dry-run` and `--force` supported). |
 | **`check_repo_hygiene.py`** | CI and pre-push hygiene gate checking tracked Markdown relative links, zero personal paths or real secrets, AST syntax, and zero LLM SDK imports across deterministic bots and `shared/`. |
 | **[`scheduled-tasks/`](./scheduled-tasks/README.md)** | Version-controlled `SKILL.md` agent scheduling specs for all 3 chronological pipelines covering all 5 active bots plus 1 biweekly independent Reviewer maintenance audit. |
-| **`tests/`** | Fully offline test suite (**283 Python tests** across 17 test modules + **5 Node.js dashboard tests** in `dashboard.test.cjs`: `test_a_share_bot.py`, `test_ai_daily_pipeline.py`, `test_date_and_type_alignment.py`, `test_delivery_recovery.py`, `test_dx_headless_tz.py`, `test_exa_enrichment.py`, `test_fetch_characterization_ai.py`, `test_fetch_characterization_markets.py`, `test_github_hn_bot.py`, `test_log_retention.py`, `test_notion_archive.py`, `test_notion_reconcile.py`, `test_pipeline_prefetch.py`, `test_rendering_boundaries.py`, `test_stock_report_early_skip.py`, `test_terminal_cli.py`, `test_web_boundaries.py`). |
+| **`tests/`** | Fully offline test suite (**287 Python tests** across 17 test modules + **5 Node.js dashboard tests** in `dashboard.test.cjs`: `test_a_share_bot.py`, `test_ai_daily_pipeline.py`, `test_date_and_type_alignment.py`, `test_delivery_recovery.py`, `test_dx_headless_tz.py`, `test_exa_enrichment.py`, `test_fetch_characterization_ai.py`, `test_fetch_characterization_markets.py`, `test_github_hn_bot.py`, `test_log_retention.py`, `test_notion_archive.py`, `test_notion_reconcile.py`, `test_pipeline_prefetch.py`, `test_rendering_boundaries.py`, `test_stock_report_early_skip.py`, `test_terminal_cli.py`, `test_web_boundaries.py`). |
 
 ---
 
