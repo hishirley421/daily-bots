@@ -22,7 +22,8 @@ flowchart LR
 
 ## Data Pipeline & Enrichment
 
-- **Primary Source**: `https://api.twitterapi.io/twitter/list/tweets` querying your public `X_LIST_ID` (no X cookies or headless browsers).
+- **Primary Source (Zero-Cost Central Feed Reuse)**: Optionally set `BUILDER_CENTRAL_FEED_URL` (e.g. a published `feed-x.json` snapshot) and `BUILDER_CENTRAL_FEED_MAX_AGE_H` (default `12`h). When fresh and matching `X_LIST_ID` (if configured), `ai-builder-bot` reuses the central feed directly with **zero paid X API calls** while still running private local dedup (`daily_topic_ledger.json`, `logs/sent_urls.json`) and re-scoring.
+- **Automatic Direct Fallback**: If `BUILDER_CENTRAL_FEED_URL` is unset, stale, mismatched, or unreachable, it falls back seamlessly in order: explicit `X_API_PROVIDER` (`auto` | `socialdata` | `x_api_v2` | `twitterapi_io`) → `SOCIALDATA_API_KEY` (`api.socialdata.tools`, incl. `/v2/twitter/article/{id}` Markdown and `/twitter/tweets/{id}/comments`) → `X_BEARER_TOKEN` (official `GET /2/lists/{id}/tweets` with `note_tweet` + `article.plain_text`) → legacy `TWITTERAPI_IO_KEY` (no X cookies or headless browsers).
 - **4-Stage Low-Noise Diversity Funnel & Scoring**:
   - Ranks posts by `likes + replies×12 + retweets×3 + quotes×8` (+180 for X Articles; 0.25x penalty on `ICYMI`/reposted external URLs).
   - Applies a 4-stage funnel before context formatting: (1) drops empty quote-tweets/short cheerleading chatter while exempting links, X Articles, and dense CJK posts; (2) collapses same-author self-quotes / duplicate episode links and caps cross-author quotes of the same target URL at 2; (3) caps each builder at `BUILDER_PER_ACCOUNT_CAP=2` tweets per run; (4) selects up to `BUILDER_MAX_CONTEXT_TWEETS=40` context entries and 12 reply-fetch candidates breadth-first (guaranteeing 1 non-stale post per active builder before allocating 2nd slots), deduplicated against `daily_topic_ledger.json` + 7-day `logs/sent_urls.json`.
@@ -79,8 +80,8 @@ dbot x
 
 ## Key Files & Environment Variables
 
-- `builder_report.py` — `twitterapi.io` client, HN-style heat ranking, 4-stage diversity funnel, ad-filtered replies, CLI (`fetch` / `send` / `test-list` / `archive-only`)
-- `twitterapi_content.py` — X Article (`/twitter/article`), tweet detail, and external blog body extraction helpers
+- `builder_report.py` — Central `feed-x.json` reuse, multi-backend X List client (`socialdata` / `x_api_v2` / legacy `twitterapi.io`), HN-style heat ranking, 4-stage diversity funnel, ad-filtered replies, CLI (`fetch` / `send` / `test-list` / `archive-only`)
+- `twitterapi_content.py` — X Article (`plain_text` / `markdown` / blocks), tweet detail, and external blog body extraction helpers
 - `prompt.md` — Editorial spec (HN-style high-like/high-reply threads, title links directly to primary tweet, comment debates + optional `⚡ 短讯雷达`)
-- **Required Env Vars**: `TWITTERAPI_IO_KEY`, `X_LIST_ID` (`FEISHU_WEBHOOK` required for Feishu delivery; optional under `dbot` / `--local-only`)
-- **Optional Env Vars**: `BUILDER_WINDOW_H` (`24`), `BUILDER_PER_ACCOUNT_CAP` (`2`), `BUILDER_MAX_CONTEXT_TWEETS` (`40`), `BUILDER_LIST_SCAN_LIMIT` (`300`), `BUILDER_INCLUDE_REPLIES` (`0`), `BUILDER_ARTICLE_MAX_CHARS` (`30000`, `0`=unlimited), `BUILDER_ARTICLE_FETCH_LIMIT` (`12`), `BUILDER_EXT_BLOG_MAX_CHARS` (`4000`), `BUILDER_SELF_THREAD_MAX_TWEETS` (`10`), `BUILDER_THREAD_FETCH_LIMIT` (`6`), `FEISHU_SECRET`, `NOTION_ARCHIVE_API_KEY`, `NOTION_ARCHIVE_DATABASE_ID`, `HTTPS_PROXY`.
+- **Required Env Vars**: At least one of `BUILDER_CENTRAL_FEED_URL` (zero-cost reuse), `SOCIALDATA_API_KEY`, `X_BEARER_TOKEN`, or legacy `TWITTERAPI_IO_KEY`; plus `X_LIST_ID` for direct fallback (`FEISHU_WEBHOOK` required for Feishu delivery; optional under `dbot` / `--local-only`)
+- **Optional Env Vars**: `BUILDER_CENTRAL_FEED_MAX_AGE_H` (`12`), `X_API_PROVIDER` (`auto`), `BUILDER_WINDOW_H` (`24`), `BUILDER_PER_ACCOUNT_CAP` (`2`), `BUILDER_MAX_CONTEXT_TWEETS` (`40`), `BUILDER_LIST_SCAN_LIMIT` (`300`), `BUILDER_INCLUDE_REPLIES` (`0`), `BUILDER_ARTICLE_MAX_CHARS` (`30000`, `0`=unlimited), `BUILDER_ARTICLE_FETCH_LIMIT` (`12`), `BUILDER_EXT_BLOG_MAX_CHARS` (`4000`), `BUILDER_SELF_THREAD_MAX_TWEETS` (`10`), `BUILDER_THREAD_FETCH_LIMIT` (`6`), `FEISHU_SECRET`, `NOTION_ARCHIVE_API_KEY`, `NOTION_ARCHIVE_DATABASE_ID`, `HTTPS_PROXY`.

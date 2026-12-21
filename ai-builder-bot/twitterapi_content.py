@@ -241,7 +241,7 @@ def _extract_article_body_only_twitterapi(article_obj: dict | None) -> tuple[str
             return title, body_val.strip()
     if paras:
         return title, "\n".join(paras)
-    for fk in ("fullText", "full_text", "text", "markdown"):
+    for fk in ("plain_text", "plainText", "fullText", "full_text", "text", "markdown"):
         val = article_obj.get(fk)
         if isinstance(val, str) and val.strip():
             return title, val.strip()

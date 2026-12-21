@@ -748,6 +748,315 @@ class TestAIBuilderHNStyleUpgrades(unittest.TestCase):
         picked_4 = br._pick_diverse_reply_candidates(rows, limit=4, min_replies=5)
         self.assertEqual([r["id"] for r in picked_4], ["a1", "b1", "d1", "a2"])
 
+    def test_ai_builder_central_feed_reuses_fresh_snapshot_with_local_ledger_dedup(self):
+        now_utc = datetime.now(timezone.utc)
+        gen_iso = (now_utc - timedelta(minutes=30)).isoformat()
+        created_iso = (now_utc - timedelta(hours=2)).isoformat()
+        feed_url = "https://raw.githubusercontent.com/example/awesome-builder-brief/feeds/feed-x.json"
+        feed_doc = {
+            "list_id": "123456",
+            "generated_at": gen_iso,
+            "items": [
+                {
+                    "id": "5001",
+                    "url": "https://x.com/alice/status/5001",
+                    "author_handle": "alice",
+                    "author_name": "Alice",
+                    "created_at": created_iso,
+                    "created_ts": int((now_utc - timedelta(hours=2)).timestamp()),
+                    "text": "Deep dive on eval sandboxes with full X Article",
+                    "heat_score": 999,
+                    "has_article": True,
+                    "article_title": "Eval Sandboxes 101",
+                    "article_text": "Complete article body paragraph. " * 40,
+                    "article_total_chars": 1320,
+                    "article_truncated": False,
+                    "thread_parts": [
+                        {
+                            "id": "5002",
+                            "author_handle": "alice",
+                            "url": "https://x.com/alice/status/5002",
+                            "created_at": created_iso,
+                            "text": "Part 2: isolate container networking and filesystem state.",
+                            "ext_urls": [],
+                        }
+                    ],
+                    "quoted_tweet": {
+                        "url": "https://x.com/quoted/status/9001",
+                        "author_handle": "quoted",
+                        "text": "Original benchmark claim",
+                    },
+                    "top_replies": [
+                        {
+                            "id": "5099",
+                            "author_handle": "bob",
+                            "likes": 42,
+                            "replies": 5,
+                            "text": "Deterministic replay cuts flaky CI debugging drastically.",
+                            "is_author": False,
+                        }
+                    ],
+                    "ext_urls": ["https://alice.dev/eval-sandboxes"],
+                    "ext_articles": [
+                        {
+                            "url": "https://alice.dev/eval-sandboxes",
+                            "text": "Full external engineering blog excerpt on reproducible sandboxes.",
+                        }
+                    ],
+                    "likes": 400,
+                    "replies": 30,
+                    "retweets": 25,
+                    "quotes": 8,
+                    "is_icymi": False,
+                    "is_repeat_ext": False,
+                },
+                {
+                    "id": "5010",
+                    "url": "https://x.com/carol/status/5010",
+                    "author_handle": "carol",
+                    "author_name": "Carol",
+                    "created_at": created_iso,
+                    "created_ts": int((now_utc - timedelta(hours=2)).timestamp()),
+                    "text": "Already covered in Stage-1 daily ledger",
+                    "heat_score": 500,
+                    "has_article": False,
+                    "article_title": "",
+                    "article_text": "",
+                    "article_total_chars": 0,
+                    "article_truncated": False,
+                    "thread_parts": [],
+                    "quoted_tweet": None,
+                    "top_replies": [],
+                    "ext_urls": [],
+                    "ext_articles": [],
+                    "likes": 300,
+                    "replies": 10,
+                    "retweets": 10,
+                    "quotes": 2,
+                    "is_icymi": False,
+                    "is_repeat_ext": False,
+                },
+                {
+                    "id": "5020",
+                    "url": "https://x.com/dave/status/5020",
+                    "author_handle": "dave",
+                    "author_name": "Dave",
+                    "created_at": created_iso,
+                    "created_ts": int((now_utc - timedelta(hours=2)).timestamp()),
+                    "text": "Already sent in local sent_urls",
+                    "heat_score": 450,
+                    "has_article": False,
+                    "article_title": "",
+                    "article_text": "",
+                    "article_total_chars": 0,
+                    "article_truncated": False,
+                    "thread_parts": [],
+                    "quoted_tweet": None,
+                    "top_replies": [],
+                    "ext_urls": [],
+                    "ext_articles": [],
+                    "likes": 250,
+                    "replies": 8,
+                    "retweets": 5,
+                    "quotes": 1,
+                    "is_icymi": False,
+                    "is_repeat_ext": False,
+                },
+            ],
+        }
+        mock_resp = MagicMock(status_code=200)
+        mock_resp.json.return_value = feed_doc
+        mock_sess = MagicMock()
+        mock_sess.get.return_value = mock_resp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sent_path = Path(tmp) / "sent_urls.json"
+            bu.record_sent_urls(sent_path, ["https://x.com/dave/status/5020"])
+            with patch.dict(
+                os.environ,
+                {
+                    "BUILDER_CENTRAL_FEED_URL": feed_url,
+                    "BUILDER_CENTRAL_FEED_MAX_AGE_H": "12",
+                    "X_LIST_ID": "123456",
+                    "SOCIALDATA_API_KEY": "",
+                    "X_BEARER_TOKEN": "",
+                    "TWITTERAPI_IO_KEY": "",
+                },
+                clear=False,
+            ), patch.object(br, "SENT_URLS", sent_path), \
+                 patch.object(br, "get_thread_session", return_value=mock_sess), \
+                 patch.object(
+                     br,
+                     "load_daily_ledger",
+                     return_value={"urls": set(), "x_status_ids": {"5010"}, "entries": []},
+                 ), \
+                 patch.object(br, "format_ledger_context", return_value=""), \
+                 patch.object(br, "format_recent_self_headlines", return_value=""), \
+                 patch.object(br, "_fetch_x_list_twitterapi") as mock_tw, \
+                 patch.object(br, "_fetch_x_list_socialdata") as mock_sd, \
+                 patch.object(br, "_fetch_x_list_x_api_v2") as mock_v2:
+                context, metrics = br.gather()
+
+        mock_tw.assert_not_called()
+        mock_sd.assert_not_called()
+        mock_v2.assert_not_called()
+        self.assertEqual(metrics["source_mode"], "central_feed")
+        self.assertLessEqual(metrics["feed_lag_h"], 1.0)
+        self.assertEqual(metrics["tweets"], 1)
+        self.assertEqual(metrics["dropped_dup"], 2)
+        self.assertIn("中央 Feed 复用", context)
+        self.assertIn("Complete article body paragraph.", context)
+        self.assertIn("Deterministic replay cuts flaky CI debugging drastically.", context)
+        self.assertIn("Full external engineering blog excerpt on reproducible sandboxes.", context)
+        self.assertIn("isolate container networking and filesystem state.", context)
+        self.assertNotIn("Already covered in Stage-1 daily ledger", context)
+        self.assertNotIn("Already sent in local sent_urls", context)
+
+    def test_ai_builder_central_feed_falls_back_when_stale_or_mismatched(self):
+        now_utc = datetime.now(timezone.utc)
+        feed_url = "https://raw.githubusercontent.com/example/awesome-builder-brief/feeds/feed-x.json"
+        stale_doc = {
+            "list_id": "123456",
+            "generated_at": (now_utc - timedelta(hours=15)).isoformat(),
+            "items": [{"id": "1", "url": "https://x.com/a/status/1", "author_handle": "a", "text": "stale"}],
+        }
+        mismatch_doc = {
+            "list_id": "999999",
+            "generated_at": (now_utc - timedelta(minutes=20)).isoformat(),
+            "items": [{"id": "2", "url": "https://x.com/b/status/2", "author_handle": "b", "text": "wrong list"}],
+        }
+        fallback_rows = [{"id": 77, "handle": "fallback", "url": "https://x.com/fallback/status/77"}]
+        fallback_stats = {"backend": "socialdata", "list_id": 123456, "fetched_at": now_utc}
+
+        for bad_doc in (stale_doc, mismatch_doc):
+            mock_resp = MagicMock(status_code=200)
+            mock_resp.json.return_value = bad_doc
+            mock_sess = MagicMock()
+            mock_sess.get.return_value = mock_resp
+            err_buf = io.StringIO()
+            with patch.dict(
+                os.environ,
+                {
+                    "BUILDER_CENTRAL_FEED_URL": feed_url,
+                    "BUILDER_CENTRAL_FEED_MAX_AGE_H": "12",
+                    "SOCIALDATA_API_KEY": "sd-test-key",
+                    "X_API_PROVIDER": "auto",
+                },
+                clear=False,
+            ), patch.object(br, "get_thread_session", return_value=mock_sess), \
+                 patch.object(br, "_fetch_x_list_socialdata", return_value=(fallback_rows, fallback_stats)) as mock_sd, \
+                 contextlib.redirect_stderr(err_buf):
+                rows, stats = br._fetch_x_list(123456, set())
+            mock_sd.assert_called_once()
+            self.assertEqual(rows, fallback_rows)
+            self.assertEqual(stats["backend"], "socialdata")
+            self.assertIn("Central feed unavailable", err_buf.getvalue())
+
+    def test_ai_builder_direct_fetch_supports_socialdata_and_x_api_v2(self):
+        now_utc = datetime.now(timezone.utc)
+        fresh_iso = (now_utc - timedelta(hours=1)).isoformat()
+
+        # 1. SocialData: list tweets + v2 article markdown + comments
+        sd_list_resp = MagicMock(status_code=200)
+        sd_list_resp.json.return_value = {
+            "tweets": [
+                {
+                    "id_str": "6001",
+                    "conversation_id_str": "6001",
+                    "tweet_created_at": fresh_iso,
+                    "full_text": "Published my SocialData X Article deep dive",
+                    "favorite_count": 320,
+                    "reply_count": 12,
+                    "retweet_count": 20,
+                    "quote_count": 4,
+                    "user": {"screen_name": "sdauthor", "name": "SD Author", "description": "ML systems"},
+                    "entities": {"urls": [{"url": "https://t.co/art1", "expanded_url": "https://x.com/i/article/6001"}]},
+                }
+            ],
+            "next_cursor": "",
+        }
+        sd_art_resp = MagicMock(status_code=200)
+        sd_art_resp.json.return_value = {
+            "markdown_source": "article",
+            "markdown": "# Kernel Fusion\n\nDetailed SocialData article markdown body.",
+            "article": {"title": "Kernel Fusion"},
+        }
+        sd_comments_resp = MagicMock(status_code=200)
+        sd_comments_resp.json.return_value = {
+            "tweets": [
+                {
+                    "id_str": "6099",
+                    "conversation_id_str": "6001",
+                    "in_reply_to_status_id_str": "6001",
+                    "tweet_created_at": fresh_iso,
+                    "full_text": "@sdauthor Great fusion benchmarks—how does SRAM spill behave on H100?",
+                    "favorite_count": 35,
+                    "reply_count": 3,
+                    "user": {"screen_name": "sdcommenter", "name": "SD Commenter"},
+                    "entities": {"urls": []},
+                }
+            ]
+        }
+
+        def fake_sd_get(path, *, params=None, api_key="", **kwargs):
+            if path == "/twitter/list/12345/tweets":
+                return sd_list_resp
+            if path == "/v2/twitter/article/6001":
+                return sd_art_resp
+            if path == "/twitter/tweets/6001/comments":
+                return sd_comments_resp
+            raise AssertionError(f"Unexpected SocialData path: {path}")
+
+        with patch.object(br, "_socialdata_get", side_effect=fake_sd_get), \
+             patch.dict(os.environ, {"BUILDER_CENTRAL_FEED_URL": "", "SOCIALDATA_API_KEY": "sd-key", "X_API_PROVIDER": "auto"}, clear=False):
+            sd_rows, sd_stats = br._fetch_x_list(12345, set(), enrich_details=True)
+
+        sd_ctx = br._format_context(sd_rows, sd_stats)
+        self.assertEqual(sd_stats["backend"], "socialdata")
+        self.assertEqual(len(sd_rows), 1)
+        self.assertIn("Detailed SocialData article markdown body.", sd_ctx)
+        self.assertIn("Great fusion benchmarks—how does SRAM spill behave on H100?", sd_ctx)
+
+        # 2. Official X API v2: /lists/{id}/tweets with note_tweet + article.plain_text
+        v2_resp = MagicMock(status_code=200)
+        v2_resp.json.return_value = {
+            "data": [
+                {
+                    "id": "7001",
+                    "conversation_id": "7001",
+                    "author_id": "u1",
+                    "created_at": fresh_iso,
+                    "text": "Short preview...",
+                    "note_tweet": {"text": "Full official X API v2 Note Tweet discussing distributed checkpointing reliability."},
+                    "article": {
+                        "title": "Distributed Checkpointing",
+                        "plain_text": "Official X API v2 article plain_text body. " * 30,
+                    },
+                    "public_metrics": {
+                        "like_count": 410,
+                        "reply_count": 19,
+                        "retweet_count": 28,
+                        "quote_count": 6,
+                    },
+                    "entities": {"urls": []},
+                }
+            ],
+            "includes": {
+                "users": [{"id": "u1", "username": "v2author", "name": "V2 Author", "description": "Distributed AI"}],
+                "tweets": [],
+            },
+            "meta": {},
+        }
+        with patch.object(br, "_x_api_v2_get", return_value=v2_resp), \
+             patch.dict(os.environ, {"BUILDER_CENTRAL_FEED_URL": "", "SOCIALDATA_API_KEY": "", "X_BEARER_TOKEN": "x-v2-tok", "X_API_PROVIDER": "auto"}, clear=False):
+            v2_rows, v2_stats = br._fetch_x_list(12345, set(), enrich_details=True)
+
+        v2_ctx = br._format_context(v2_rows, v2_stats)
+        self.assertEqual(v2_stats["backend"], "x_api_v2")
+        self.assertEqual(len(v2_rows), 1)
+        self.assertIn("Full official X API v2 Note Tweet discussing distributed checkpointing reliability.", v2_ctx)
+        self.assertIn("Official X API v2 article plain_text body.", v2_ctx)
+
 
 class TestSecurityDeliveryAndProxyHardening(unittest.TestCase):
     def test_feishu_secret_isolation_and_explicit_secret(self):
