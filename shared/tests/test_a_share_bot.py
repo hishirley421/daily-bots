@@ -772,6 +772,49 @@ class TestAShareTelegraphExaAndNotion(unittest.TestCase):
         self.assertEqual(len(bars), 1)
         self.assertEqual(bars[0][0], "2026-12-02")
 
+    def test_cross_session_archive_loaders_preserve_full_reports_and_truncate_on_line_boundary(self):
+        import market_context_cn as mcn
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            arch = tdir / "archive"
+            arch.mkdir()
+            # 3,600-char close report must be preserved completely without chopping bottom section
+            close_lines = ["<b>🇨🇳 A股收盘复盘 · 2026-12-21</b>"] + [f"· 第 {i:02d} 行收盘记录 " + ("数" * 70) for i in range(42)]
+            close_lines.append("· <b>盘外行业</b>：有色金属领涨完整结尾")
+            close_txt = "\n".join(close_lines)
+            self.assertGreater(len(close_txt), 3300)
+            self.assertLess(len(close_txt), 4500)
+            (arch / "2026-12-21_close.txt").write_text(close_txt, encoding="utf-8")
+
+            dt, loaded_close = mcn._load_latest_a_share_close_archive(arch, today_str="2026-12-22")
+            self.assertEqual(dt, "2026-12-21")
+            self.assertEqual(loaded_close, close_txt)
+            self.assertIn("有色金属领涨完整结尾", loaded_close)
+
+            # Oversized text must truncate cleanly on a line boundary without leaving unclosed <b> tags
+            oversized = "\n".join(f"· <b>ITEM{i:02d}</b> — " + ("x" * 90) for i in range(60))
+            trimmed = mcn._truncate_on_line_boundary(oversized, 4500)
+            self.assertLessEqual(len(trimmed), 4500)
+            self.assertEqual(trimmed.count("<b>"), trimmed.count("</b>"))
+
+            # 6,400-char US market report must be preserved completely in _load_latest_us_report
+            us_dir = tdir / "us_bot"
+            (us_dir / "logs").mkdir(parents=True)
+            us_lines = ["<b>📊 美股收盘 & 加密行情 · 2026-12-21</b>"] + [f"· <b>SYM{i:02d}</b> — " + ("美" * 80) for i in range(65)]
+            us_lines.append("🚀 <b>应用层</b>：<b>AAPL</b> 341.54 (-0.14%)")
+            us_txt = "\n".join(us_lines)
+            self.assertGreater(len(us_txt), 5500)
+            self.assertLess(len(us_txt), 7600)
+            (us_dir / "logs" / "report_market.txt").write_text(us_txt, encoding="utf-8")
+
+            _, loaded_us, _, warn = mcn._load_latest_us_report(
+                us_dir, now=datetime(2026, 12, 22, 9, 10), us_inx_date="2026-12-21"
+            )
+            self.assertEqual(warn, "")
+            self.assertEqual(loaded_us, us_txt)
+            self.assertIn("<b>AAPL</b> 341.54 (-0.14%)", loaded_us)
+
 
 if __name__ == "__main__":
     unittest.main()

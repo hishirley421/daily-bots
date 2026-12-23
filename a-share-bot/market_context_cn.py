@@ -88,6 +88,17 @@ def _format_sector_block(title: str, sec_list: list[dict[str, Any]], is_gainer: 
     return lines
 
 
+def _truncate_on_line_boundary(text: str, max_chars: int) -> str:
+    """按整行边界截断超长文本，避免半句腰斩或破坏成对 HTML 标签。"""
+    if len(text) <= max_chars:
+        return text
+    cut = text[:max_chars]
+    last_nl = cut.rfind("\n")
+    if last_nl > 0:
+        return cut[:last_nl].rstrip()
+    return cut.rstrip()
+
+
 def _load_latest_a_share_close_archive(archive_dir: Path, today_str: str = "") -> tuple[str, str]:
     """读取最近一份早于 today_str 的 A 股收盘复盘归档（作为次日开盘前瞻的「前日收盘复盘」底座）。"""
     if not archive_dir.exists():
@@ -100,7 +111,7 @@ def _load_latest_a_share_close_archive(archive_dir: Path, today_str: str = "") -
         try:
             txt = p.read_text(encoding="utf-8").strip()
             if txt:
-                return dt_part, txt[:3200]
+                return dt_part, _truncate_on_line_boundary(txt, 4500)
         except Exception:
             continue
     return "", ""
@@ -205,7 +216,7 @@ def _load_latest_us_report(
                 break
         news_summary = "\n".join(picked[:7])
 
-    return us_source_label, us_market[:5200], news_summary, us_holiday_warn
+    return us_source_label, _truncate_on_line_boundary(us_market, 7600), news_summary, us_holiday_warn
 
 
 def _format_memory_block(cn_list: list[dict[str, Any]], max_memory_days: int = 5) -> list[str]:

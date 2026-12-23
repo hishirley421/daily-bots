@@ -670,6 +670,8 @@ class TestExtractSummaryBySource(unittest.TestCase):
             "a-share-bot/prompt_close.md",
         ):
             text = (repo_root / rel).read_text(encoding="utf-8")
+            self.assertIn("事实完整与数据准确优先于字数压缩", text, msg=f"Missing accuracy-first rule in {rel}")
+            self.assertIn("单独豁免不占文字配额", text, msg=f"Missing price-ruler budget exemption in {rel}")
             for ln in text.splitlines():
                 s = ln.strip()
                 if s.startswith("<b>") and s.endswith("</b>"):
@@ -677,6 +679,7 @@ class TestExtractSummaryBySource(unittest.TestCase):
                     self.assertNotIn("不重复上方", s, msg=f"Leaked instruction in {rel}: {s}")
                     self.assertNotIn("≤ 160", s, msg=f"Leaked instruction in {rel}: {s}")
                     self.assertNotIn("≤ 150", s, msg=f"Leaked instruction in {rel}: {s}")
+                    self.assertNotIn("≤ 220", s, msg=f"Leaked instruction in {rel}: {s}")
 
 
 class TestArchiveToNotionHttp(unittest.TestCase):
