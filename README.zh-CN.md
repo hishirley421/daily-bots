@@ -1,6 +1,6 @@
 # Daily Bots — AI 与金融市场自动情报流水线
 
-[![CI](https://github.com/shirleyisdoingrightthings/daily-bots/actions/workflows/ci.yml/badge.svg)](https://github.com/shirleyisdoingrightthings/daily-bots/actions/workflows/ci.yml)
+[![CI](https://github.com/hishirley421/daily-bots/actions/workflows/ci.yml/badge.svg)](https://github.com/hishirley421/daily-bots/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB.svg)](https://www.python.org/)
 
@@ -50,7 +50,7 @@
 ### 方案一：终端直出 `dbot`（约 30 秒 · 零飞书 / 零 Notion）
 
 ```bash
-git clone https://github.com/shirleyisdoingrightthings/daily-bots.git
+git clone https://github.com/hishirley421/daily-bots.git
 cd daily-bots
 python3 -m pip install -e .
 dbot demo          # 0 配置秒看内置脱敏示例（ANSI 配色 + OSC 8 可点击链接）
@@ -112,7 +112,7 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 1. 准备至少一个飞书自定义机器人 Webhook（`FEISHU_WEBHOOK` 与/或 A 股专用 `FEISHU_WEBHOOK_CN`），按需准备 Notion 6 字段数据库，以及 `BUILDER_CENTRAL_FEED_URL`（零成本复用中央 Feed）或 `SOCIALDATA_API_KEY` / `X_BEARER_TOKEN`。
 2. 将下面这段引导指令发给 **Antigravity、Claude Code、Codex、Cursor 或 Gemini CLI**：
    ```text
-   请帮我克隆 https://github.com/shirleyisdoingrightthings/daily-bots.git，先阅读 AGENTS.md、.env.example 与 docs/SETUP.md 并安装依赖，运行 `python3 run.py doctor`，引导我填写飞书 Webhook（及可选 Notion 6 字段数据库 / 中央 Feed 或 SocialData X List / 代理），跑通 `python3 run.py doctor --online` 后按 shared/scheduled-tasks/ 配置定时任务。
+   请帮我克隆 https://github.com/hishirley421/daily-bots.git，先阅读 AGENTS.md、.env.example 与 docs/SETUP.md 并安装依赖，运行 `python3 run.py doctor`，引导我填写飞书 Webhook（及可选 Notion 6 字段数据库 / 中央 Feed 或 SocialData X List / 代理），跑通 `python3 run.py doctor --online` 后按 shared/scheduled-tasks/ 配置定时任务。
    ```
 3. 接入 [`shared/scheduled-tasks/`](./shared/scheduled-tasks/README.md) 的 `SKILL.md` 定时任务 — 或在 Linux VPS / NAS 上直接用标准 `crontab` 运行 `python3 run.py auto <ai-daily|morning-catchup|a-share close>`（[Cron 模板](./docs/SETUP.md#headless-cron-deployment)）。
 

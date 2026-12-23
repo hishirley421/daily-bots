@@ -1,6 +1,6 @@
 # Daily Bots — Automated AI & Market Daily Briefings
 
-[![CI](https://github.com/shirleyisdoingrightthings/daily-bots/actions/workflows/ci.yml/badge.svg)](https://github.com/shirleyisdoingrightthings/daily-bots/actions/workflows/ci.yml)
+[![CI](https://github.com/hishirley421/daily-bots/actions/workflows/ci.yml/badge.svg)](https://github.com/hishirley421/daily-bots/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB.svg)](https://www.python.org/)
 
@@ -50,7 +50,7 @@ Pipelines run sequentially in **`BOT_TZ`** (default **`Asia/Shanghai` / `UTC+8`*
 ### Option 1 — Terminal CLI (`dbot`, ~30s · No Feishu / Notion Required)
 
 ```bash
-git clone https://github.com/shirleyisdoingrightthings/daily-bots.git
+git clone https://github.com/hishirley421/daily-bots.git
 cd daily-bots
 python3 -m pip install -e .
 dbot demo          # Zero-config preview of ANSI + OSC 8 Chinese briefings
@@ -112,7 +112,7 @@ dbot status                  # Today's run & archive table across all 5 bots (`d
 1. Prepare at least one Feishu webhook (`FEISHU_WEBHOOK` and/or `FEISHU_WEBHOOK_CN` for A-shares), plus optional Notion 6-property DB and `BUILDER_CENTRAL_FEED_URL` (zero-cost reuse) or `SOCIALDATA_API_KEY` / `X_BEARER_TOKEN`.
 2. Paste this onboarding prompt into **Antigravity, Claude Code, Codex, Cursor, or Gemini CLI**:
    ```text
-   Clone https://github.com/shirleyisdoingrightthings/daily-bots.git, read AGENTS.md, .env.example, and docs/SETUP.md, install requirements, run `python3 run.py doctor`, guide me through filling Feishu webhooks (plus optional Notion 6-property DB / central feed or SocialData X List / proxy), verify with `python3 run.py doctor --online`, and wire the scheduled tasks in shared/scheduled-tasks/.
+   Clone https://github.com/hishirley421/daily-bots.git, read AGENTS.md, .env.example, and docs/SETUP.md, install requirements, run `python3 run.py doctor`, guide me through filling Feishu webhooks (plus optional Notion 6-property DB / central feed or SocialData X List / proxy), verify with `python3 run.py doctor --online`, and wire the scheduled tasks in shared/scheduled-tasks/.
    ```
 3. Activate the `SKILL.md` schedules in [`shared/scheduled-tasks/`](./shared/scheduled-tasks/README.md) — or deploy headlessly via standard `crontab` using `python3 run.py auto <ai-daily|morning-catchup|a-share close>` ([cron template](./docs/SETUP.md#headless-cron-deployment)).
 

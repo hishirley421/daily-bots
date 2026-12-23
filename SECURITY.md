@@ -13,7 +13,7 @@ Security fixes apply only to the active `main` branch (`1.1.x`).
 
 **Do not report vulnerabilities, leaked webhooks, or API tokens in public GitHub Issues or Pull Requests.**
 
-Please submit findings privately via [**Security → Advisories → Report a vulnerability**](https://github.com/shirleyisdoingrightthings/daily-bots/security/advisories/new) with affected file(s) and minimal reproduction steps. Best-effort response targets: **72 hours** for initial acknowledgment and **7 days** for a triage/fix plan.
+Please submit findings privately via [**Security → Advisories → Report a vulnerability**](https://github.com/hishirley421/daily-bots/security/advisories/new) with affected file(s) and minimal reproduction steps. Best-effort response targets: **72 hours** for initial acknowledgment and **7 days** for a triage/fix plan.
 
 ## Scope
 
