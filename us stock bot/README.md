@@ -69,7 +69,7 @@ Includes the collapsible interactive TradingView widget and the 29-ticker public
 
 | Notion Archive (First-Screen Preview) | Feishu Card 2.0 (First-Screen Preview) |
 | :---: | :---: |
-| <img src="../docs/assets/screenshots/us-stock-notion-preview.webp" alt="US Stock & Crypto Close Notion Archive Preview" width="100%"> | <img src="../docs/assets/screenshots/us-stock-feishu-preview.webp" alt="US Stock & Crypto Close Feishu Card Preview" width="100%"> |
+| <a href="../docs/assets/screenshots/us-stock-notion-full.webp"><img src="../docs/assets/screenshots/us-stock-notion-card.webp" alt="US Stock & Crypto Close Notion Archive Preview" width="100%"></a> | <a href="../docs/assets/screenshots/us-stock-feishu-full.webp"><img src="../docs/assets/screenshots/us-stock-feishu-card.webp" alt="US Stock & Crypto Close Feishu Card Preview" width="100%"></a> |
 
 <details>
 <summary>View full-length captures (Notion &amp; Feishu)</summary>
@@ -84,7 +84,7 @@ Includes the collapsible interactive TradingView widget and the 29-ticker public
 
 | Notion Archive (First-Screen Preview) | Feishu Card 2.0 (First-Screen Preview) |
 | :---: | :---: |
-| <img src="../docs/assets/screenshots/us-news-notion-preview.webp" alt="US Market Headlines Notion Archive Preview" width="100%"> | <img src="../docs/assets/screenshots/us-news-feishu-preview.webp" alt="US Market Headlines Feishu Card Preview" width="100%"> |
+| <a href="../docs/assets/screenshots/us-news-notion-full.webp"><img src="../docs/assets/screenshots/us-news-notion-card.webp" alt="US Market Headlines Notion Archive Preview" width="100%"></a> | <a href="../docs/assets/screenshots/us-news-feishu-full.webp"><img src="../docs/assets/screenshots/us-news-feishu-card.webp" alt="US Market Headlines Feishu Card Preview" width="100%"></a> |
 
 <details>
 <summary>View full-length captures (Notion &amp; Feishu)</summary>

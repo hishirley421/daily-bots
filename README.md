@@ -78,44 +78,44 @@ Click any preview to open the full-resolution capture. All cyan titles and inlin
 <table>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-doctor-full.webp"><img src="./docs/assets/screenshots/terminal-doctor-preview.webp" alt="Terminal CLI dbot doctor" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-doctor-full.webp"><img src="./docs/assets/screenshots/terminal-doctor-card.webp" alt="Terminal CLI dbot doctor"></a>
     <br><b>Environment Check</b> · <code>dbot doctor</code>
     <br><sub>Config diagnostics &amp; cheat sheet</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-ai-news-full.webp"><img src="./docs/assets/screenshots/terminal-ai-news-preview.webp" alt="Terminal CLI dbot ai" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-ai-news-full.webp"><img src="./docs/assets/screenshots/terminal-ai-news-card.webp" alt="Terminal CLI dbot ai"></a>
     <br><b>AI Industry News</b> · <code>dbot ai</code>
     <br><sub>09:00 · TLDR + 6 AI RSS</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-ai-builder-full.webp"><img src="./docs/assets/screenshots/terminal-ai-builder-preview.webp" alt="Terminal CLI dbot x" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-ai-builder-full.webp"><img src="./docs/assets/screenshots/terminal-ai-builder-card.webp" alt="Terminal CLI dbot x"></a>
     <br><b>X Hotspots &amp; Builder</b> · <code>dbot x</code>
     <br><sub>09:00 · Curated X List debates</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-github-hn-full.webp"><img src="./docs/assets/screenshots/terminal-github-hn-preview.webp" alt="Terminal CLI dbot gh-hn" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-github-hn-full.webp"><img src="./docs/assets/screenshots/terminal-github-hn-card.webp" alt="Terminal CLI dbot gh-hn"></a>
     <br><b>GitHub &amp; HN</b> · <code>dbot gh-hn</code>
     <br><sub>09:00 · New repos + HN Top 8</sub>
   </td>
 </tr>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-us-stock-full.webp"><img src="./docs/assets/screenshots/terminal-us-stock-preview.webp" alt="Terminal CLI dbot us --full" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-us-stock-full.webp"><img src="./docs/assets/screenshots/terminal-us-stock-card.webp" alt="Terminal CLI dbot us --full"></a>
     <br><b>US Stock &amp; Crypto</b> · <code>dbot us</code>
     <br><sub>09:05 · 220d quant &amp; watchlist</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-us-news-full.webp"><img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="Terminal CLI dbot us-news" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-us-news-full.webp"><img src="./docs/assets/screenshots/terminal-us-news-card.webp" alt="Terminal CLI dbot us-news"></a>
     <br><b>US Headlines</b> · <code>dbot us-news</code>
     <br><sub>09:05 · 4–5★ market catalysts</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-a-share-premarket-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-premarket-preview.webp" alt="Terminal CLI dbot cn -pre --full" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-a-share-premarket-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-premarket-card.webp" alt="Terminal CLI dbot cn -pre --full"></a>
     <br><b>A-Share Premarket</b> · <code>dbot cn -pre</code>
     <br><sub>09:05 · Overnight US/A50 chain</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-a-share-close-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="Terminal CLI dbot cn -close --full" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-a-share-close-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-close-card.webp" alt="Terminal CLI dbot cn -close --full"></a>
     <br><b>A-Share Close</b> · <code>dbot cn -close</code>
     <br><sub>16:15 · 255d quant &amp; 16 themes</sub>
   </td>
@@ -143,34 +143,34 @@ Click any cover to open the full-length capture. Top row: Notion archive · Bott
 <table>
 <tr>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-news-notion-full.webp"><img src="./docs/assets/screenshots/ai-news-notion-preview.webp" alt="AI Industry News Notion Archive" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-news-notion-full.webp"><img src="./docs/assets/screenshots/ai-news-notion-card.webp" alt="AI Industry News Notion Archive"></a>
     <br><b>AI Industry News</b> · Notion
     <br><sub>Daily archive page</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-builder-notion-full.webp"><img src="./docs/assets/screenshots/ai-builder-notion-preview.webp" alt="X Hotspots & AI Builder Notion Archive" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-builder-notion-full.webp"><img src="./docs/assets/screenshots/ai-builder-notion-card.webp" alt="X Hotspots & AI Builder Notion Archive"></a>
     <br><b>X Hotspots &amp; Builder</b> · Notion
     <br><sub>Daily archive page</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/github-hn-notion-full.webp"><img src="./docs/assets/screenshots/github-hn-notion-preview.webp" alt="GitHub & HN Notion Archive" height="300"></a>
+    <a href="./docs/assets/screenshots/github-hn-notion-full.webp"><img src="./docs/assets/screenshots/github-hn-notion-card.webp" alt="GitHub & HN Notion Archive"></a>
     <br><b>GitHub &amp; HN</b> · Notion
     <br><sub>Daily archive page</sub>
   </td>
 </tr>
 <tr>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-news-feishu-full.webp"><img src="./docs/assets/screenshots/ai-news-feishu-preview.webp" alt="AI Industry News Feishu Card 2.0" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-news-feishu-full.webp"><img src="./docs/assets/screenshots/ai-news-feishu-card.webp" alt="AI Industry News Feishu Card 2.0"></a>
     <br><b>AI Industry News</b> · Feishu
     <br><sub>Feishu Card 2.0 push</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-builder-feishu-full.webp"><img src="./docs/assets/screenshots/ai-builder-feishu-preview.webp" alt="X Hotspots & AI Builder Feishu Card 2.0" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-builder-feishu-full.webp"><img src="./docs/assets/screenshots/ai-builder-feishu-card.webp" alt="X Hotspots & AI Builder Feishu Card 2.0"></a>
     <br><b>X Hotspots &amp; Builder</b> · Feishu
     <br><sub>Feishu Card 2.0 push</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/github-hn-feishu-full.webp"><img src="./docs/assets/screenshots/github-hn-feishu-preview.webp" alt="GitHub & HN Feishu Card 2.0" height="300"></a>
+    <a href="./docs/assets/screenshots/github-hn-feishu-full.webp"><img src="./docs/assets/screenshots/github-hn-feishu-card.webp" alt="GitHub & HN Feishu Card 2.0"></a>
     <br><b>GitHub &amp; HN</b> · Feishu
     <br><sub>Feishu Card 2.0 push</sub>
   </td>
@@ -182,44 +182,44 @@ Click any cover to open the full-length capture. Top row: Notion archive · Bott
 <table>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-stock-notion-full.webp"><img src="./docs/assets/screenshots/us-stock-notion-preview.webp" alt="US Stock & Crypto Close Notion Archive" height="250"></a>
+    <a href="./docs/assets/screenshots/us-stock-notion-full.webp"><img src="./docs/assets/screenshots/us-stock-notion-card.webp" alt="US Stock & Crypto Close Notion Archive"></a>
     <br><b>US Stock &amp; Crypto</b> · Notion
     <br><sub>Interactive chart &amp; watchlist</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-news-notion-full.webp"><img src="./docs/assets/screenshots/us-news-notion-preview.webp" alt="US Market Headlines Notion Archive" height="250"></a>
+    <a href="./docs/assets/screenshots/us-news-notion-full.webp"><img src="./docs/assets/screenshots/us-news-notion-card.webp" alt="US Market Headlines Notion Archive"></a>
     <br><b>US Headlines</b> · Notion
     <br><sub>4–5★ market catalysts</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-premarket-notion-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-notion-preview.webp" alt="China A-Share Premarket Notion Archive" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-premarket-notion-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-notion-card.webp" alt="China A-Share Premarket Notion Archive"></a>
     <br><b>A-Share Premarket</b> · Notion
     <br><sub>09:05 daily archive</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-close-notion-full.webp"><img src="./docs/assets/screenshots/a-share-close-notion-preview.webp" alt="China A-Share Close Notion Archive" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-close-notion-full.webp"><img src="./docs/assets/screenshots/a-share-close-notion-card.webp" alt="China A-Share Close Notion Archive"></a>
     <br><b>A-Share Close</b> · Notion
     <br><sub>16:15 daily archive</sub>
   </td>
 </tr>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-stock-feishu-full.webp"><img src="./docs/assets/screenshots/us-stock-feishu-preview.webp" alt="US Stock & Crypto Close Feishu Card 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/us-stock-feishu-full.webp"><img src="./docs/assets/screenshots/us-stock-feishu-card.webp" alt="US Stock & Crypto Close Feishu Card 2.0"></a>
     <br><b>US Stock &amp; Crypto</b> · Feishu
     <br><sub>Feishu Card 2.0 push</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-news-feishu-full.webp"><img src="./docs/assets/screenshots/us-news-feishu-preview.webp" alt="US Market Headlines Feishu Card 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/us-news-feishu-full.webp"><img src="./docs/assets/screenshots/us-news-feishu-card.webp" alt="US Market Headlines Feishu Card 2.0"></a>
     <br><b>US Headlines</b> · Feishu
     <br><sub>Feishu Card 2.0 push</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-premarket-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-feishu-preview.webp" alt="China A-Share Premarket Feishu Card 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-premarket-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-feishu-card.webp" alt="China A-Share Premarket Feishu Card 2.0"></a>
     <br><b>A-Share Premarket</b> · Feishu
     <br><sub>Feishu Card 2.0 push</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-close-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-close-feishu-preview.webp" alt="China A-Share Close Feishu Card 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-close-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-close-feishu-card.webp" alt="China A-Share Close Feishu Card 2.0"></a>
     <br><b>A-Share Close</b> · Feishu
     <br><sub>Feishu Card 2.0 push</sub>
   </td>

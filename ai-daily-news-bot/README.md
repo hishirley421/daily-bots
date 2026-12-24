@@ -38,7 +38,7 @@ flowchart LR
 
 | Notion Archive (First-Screen Preview) | Feishu Card 2.0 (First-Screen Preview) |
 | :---: | :---: |
-| <img src="../docs/assets/screenshots/ai-news-notion-preview.webp" alt="AI Daily News Notion Archive Preview" width="100%"> | <img src="../docs/assets/screenshots/ai-news-feishu-preview.webp" alt="AI Daily News Feishu Card Preview" width="100%"> |
+| <a href="../docs/assets/screenshots/ai-news-notion-full.webp"><img src="../docs/assets/screenshots/ai-news-notion-card.webp" alt="AI Daily News Notion Archive Preview" width="100%"></a> | <a href="../docs/assets/screenshots/ai-news-feishu-full.webp"><img src="../docs/assets/screenshots/ai-news-feishu-card.webp" alt="AI Daily News Feishu Card Preview" width="100%"></a> |
 
 <details>
 <summary>View full-length captures (Notion &amp; Feishu)</summary>

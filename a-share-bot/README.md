@@ -44,7 +44,7 @@ flowchart LR
 
 | Notion 归档（首屏预览） | 飞书卡片 2.0（首屏预览） |
 | :---: | :---: |
-| <img src="../docs/assets/screenshots/a-share-premarket-notion-preview.webp" alt="A 股开盘前瞻 Notion 归档预览" width="100%"> | <img src="../docs/assets/screenshots/a-share-premarket-feishu-preview.webp" alt="A 股开盘前瞻飞书卡片预览" width="100%"> |
+| <a href="../docs/assets/screenshots/a-share-premarket-notion-full.webp"><img src="../docs/assets/screenshots/a-share-premarket-notion-card.webp" alt="A 股开盘前瞻 Notion 归档预览" width="100%"></a> | <a href="../docs/assets/screenshots/a-share-premarket-feishu-full.webp"><img src="../docs/assets/screenshots/a-share-premarket-feishu-card.webp" alt="A 股开盘前瞻飞书卡片预览" width="100%"></a> |
 
 <details>
 <summary>查看完整长图（Notion 归档 &amp; 飞书卡片 2.0）</summary>
@@ -59,7 +59,7 @@ flowchart LR
 
 | Notion 归档（首屏预览） | 飞书卡片 2.0（首屏预览） |
 | :---: | :---: |
-| <img src="../docs/assets/screenshots/a-share-close-notion-preview.webp" alt="A 股收盘复盘 Notion 归档预览" width="100%"> | <img src="../docs/assets/screenshots/a-share-close-feishu-preview.webp" alt="A 股收盘复盘飞书卡片预览" width="100%"> |
+| <a href="../docs/assets/screenshots/a-share-close-notion-full.webp"><img src="../docs/assets/screenshots/a-share-close-notion-card.webp" alt="A 股收盘复盘 Notion 归档预览" width="100%"></a> | <a href="../docs/assets/screenshots/a-share-close-feishu-full.webp"><img src="../docs/assets/screenshots/a-share-close-feishu-card.webp" alt="A 股收盘复盘飞书卡片预览" width="100%"></a> |
 
 <details>
 <summary>查看完整长图（Notion 归档 &amp; 飞书卡片 2.0）</summary>

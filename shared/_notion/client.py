@@ -205,7 +205,7 @@ class NotionClient:
                 except ValueError:
                     last_exc = RuntimeError(f"curl bad status output: {r.stdout[-120:]}")
                     if not retry_on_ambiguous:
-                        raise last_exc
+                        raise last_exc from None
                     continue
                 raw_hdrs = Path(hdr_tmp_path).read_text(encoding="utf-8", errors="replace") if os_mod.path.exists(hdr_tmp_path) else ""
                 return _CurlResp(status_code, body, self._parse_curl_headers(raw_hdrs))

@@ -38,7 +38,7 @@ flowchart LR
 
 | Notion Archive (First-Screen Preview) | Feishu Card 2.0 (First-Screen Preview) |
 | :---: | :---: |
-| <img src="../docs/assets/screenshots/ai-builder-notion-preview.webp" alt="X Hotspots & AI Builder Notion Archive Preview" width="100%"> | <img src="../docs/assets/screenshots/ai-builder-feishu-preview.webp" alt="X Hotspots & AI Builder Feishu Card Preview" width="100%"> |
+| <a href="../docs/assets/screenshots/ai-builder-notion-full.webp"><img src="../docs/assets/screenshots/ai-builder-notion-card.webp" alt="X Hotspots & AI Builder Notion Archive Preview" width="100%"></a> | <a href="../docs/assets/screenshots/ai-builder-feishu-full.webp"><img src="../docs/assets/screenshots/ai-builder-feishu-card.webp" alt="X Hotspots & AI Builder Feishu Card Preview" width="100%"></a> |
 
 <details>
 <summary>View full-length captures (Notion &amp; Feishu)</summary>

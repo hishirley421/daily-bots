@@ -39,7 +39,7 @@ flowchart LR
 
 | Notion Archive (First-Screen Preview) | Feishu Card 2.0 (First-Screen Preview) |
 | :---: | :---: |
-| <img src="../docs/assets/screenshots/github-hn-notion-preview.webp" alt="GitHub & HN Notion Archive Preview" width="100%"> | <img src="../docs/assets/screenshots/github-hn-feishu-preview.webp" alt="GitHub & HN Feishu Card Preview" width="100%"> |
+| <a href="../docs/assets/screenshots/github-hn-notion-full.webp"><img src="../docs/assets/screenshots/github-hn-notion-card.webp" alt="GitHub & HN Notion Archive Preview" width="100%"></a> | <a href="../docs/assets/screenshots/github-hn-feishu-full.webp"><img src="../docs/assets/screenshots/github-hn-feishu-card.webp" alt="GitHub & HN Feishu Card Preview" width="100%"></a> |
 
 <details>
 <summary>View full-length captures (Notion &amp; Feishu)</summary>

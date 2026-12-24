@@ -435,8 +435,8 @@ def _feishu_send_card(webhook: str, md: str, secret: str = "") -> None:
         raise req_mod.RequestException(msg)
     try:
         data = resp.json()
-    except Exception:
-        raise req_mod.RequestException(redact_fn(f"飞书返回非 JSON：{resp.text[:300]}"))
+    except Exception as exc:
+        raise req_mod.RequestException(redact_fn(f"飞书返回非 JSON：{resp.text[:300]}")) from exc
     code = data.get("code", data.get("StatusCode")) if isinstance(data, dict) else None
     if type(code) not in (int, str):
         raise req_mod.RequestException("飞书回执缺少有效业务状态码，送达结果未知")

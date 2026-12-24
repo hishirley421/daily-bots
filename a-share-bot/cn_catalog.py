@@ -198,7 +198,10 @@ def _fmt_cn_weekday(dt: datetime) -> str:
 def _is_cn_holiday(day: datetime, holidays: set[str] | frozenset[str] = _CN_HOLIDAYS) -> bool:
     last_year = int(max(holidays)[:4])
     if day.year > last_year:
-        warnings.warn(f"A 股休市表仅覆盖至 {last_year} 年，{day.year} 年交易日仅按工作日估算")
+        warnings.warn(
+            f"A 股休市表仅覆盖至 {last_year} 年，{day.year} 年交易日仅按工作日估算",
+            stacklevel=2,
+        )
     return day.strftime("%Y-%m-%d") in holidays
 
 

@@ -499,7 +499,7 @@ def build_news_context(
                         "first", "second", "third", "fourth", "quarter", "year", "years", "week",
                         "weeks", "month", "months", "days", "today", "stock", "stocks", "market",
                         "markets", "shares", "price", "prices", "investors", "company", "firm",
-                        "other", "under", "amid", "says", "wall", "street",
+                        "other", "under", "amid", "wall", "street",
                     }
 
                     def _hit_matches_title(orig_title: str, hit_title: str, hit_body: str) -> bool:

@@ -78,44 +78,44 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 <table>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-doctor-full.webp"><img src="./docs/assets/screenshots/terminal-doctor-preview.webp" alt="终端 CLI dbot doctor 环境自检" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-doctor-full.webp"><img src="./docs/assets/screenshots/terminal-doctor-card.webp" alt="终端 CLI dbot doctor 环境自检"></a>
     <br><b>环境自检</b> · <code>dbot doctor</code>
     <br><sub>配置检测与指令速查表</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-ai-news-full.webp"><img src="./docs/assets/screenshots/terminal-ai-news-preview.webp" alt="终端 CLI dbot ai 预览" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-ai-news-full.webp"><img src="./docs/assets/screenshots/terminal-ai-news-card.webp" alt="终端 CLI dbot ai 预览"></a>
     <br><b>AI 产业日报</b> · <code>dbot ai</code>
     <br><sub>09:00 · TLDR + 6 个 AI RSS</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-ai-builder-full.webp"><img src="./docs/assets/screenshots/terminal-ai-builder-preview.webp" alt="终端 CLI dbot x 预览" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-ai-builder-full.webp"><img src="./docs/assets/screenshots/terminal-ai-builder-card.webp" alt="终端 CLI dbot x 预览"></a>
     <br><b>X 热点 &amp; Builder</b> · <code>dbot x</code>
     <br><sub>09:00 · X List 深度讨论</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-github-hn-full.webp"><img src="./docs/assets/screenshots/terminal-github-hn-preview.webp" alt="终端 CLI dbot gh-hn 预览" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-github-hn-full.webp"><img src="./docs/assets/screenshots/terminal-github-hn-card.webp" alt="终端 CLI dbot gh-hn 预览"></a>
     <br><b>GitHub &amp; HN</b> · <code>dbot gh-hn</code>
     <br><sub>09:00 · 新星仓库 + HN Top 8</sub>
   </td>
 </tr>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-us-stock-full.webp"><img src="./docs/assets/screenshots/terminal-us-stock-preview.webp" alt="终端 CLI dbot us --full 预览" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-us-stock-full.webp"><img src="./docs/assets/screenshots/terminal-us-stock-card.webp" alt="终端 CLI dbot us --full 预览"></a>
     <br><b>美股 &amp; 加密行情</b> · <code>dbot us</code>
     <br><sub>09:05 · 220 日量化与自选股</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-us-news-full.webp"><img src="./docs/assets/screenshots/terminal-us-news-preview.webp" alt="终端 CLI dbot us-news 预览" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-us-news-full.webp"><img src="./docs/assets/screenshots/terminal-us-news-card.webp" alt="终端 CLI dbot us-news 预览"></a>
     <br><b>美股要闻</b> · <code>dbot us-news</code>
     <br><sub>09:05 · 4–5 星精选催化</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-a-share-premarket-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-premarket-preview.webp" alt="终端 CLI dbot cn -pre --full 预览" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-a-share-premarket-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-premarket-card.webp" alt="终端 CLI dbot cn -pre --full 预览"></a>
     <br><b>A 股开盘前瞻</b> · <code>dbot cn -pre</code>
     <br><sub>09:05 · 隔夜美股/A50 联动</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/terminal-a-share-close-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-close-preview.webp" alt="终端 CLI dbot cn -close --full 预览" height="150"></a>
+    <a href="./docs/assets/screenshots/terminal-a-share-close-full.webp"><img src="./docs/assets/screenshots/terminal-a-share-close-card.webp" alt="终端 CLI dbot cn -close --full 预览"></a>
     <br><b>A 股收盘复盘</b> · <code>dbot cn -close</code>
     <br><sub>16:15 · 255 日量化与 16 主线</sub>
   </td>
@@ -143,34 +143,34 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 <table>
 <tr>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-news-notion-full.webp"><img src="./docs/assets/screenshots/ai-news-notion-preview.webp" alt="AI 产业日报 Notion 归档" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-news-notion-full.webp"><img src="./docs/assets/screenshots/ai-news-notion-card.webp" alt="AI 产业日报 Notion 归档"></a>
     <br><b>AI 产业日报</b> · Notion
     <br><sub>每日知识库归档</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-builder-notion-full.webp"><img src="./docs/assets/screenshots/ai-builder-notion-preview.webp" alt="X 热点与 AI Builder Notion 归档" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-builder-notion-full.webp"><img src="./docs/assets/screenshots/ai-builder-notion-card.webp" alt="X 热点与 AI Builder Notion 归档"></a>
     <br><b>X 热点 &amp; Builder</b> · Notion
     <br><sub>每日知识库归档</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/github-hn-notion-full.webp"><img src="./docs/assets/screenshots/github-hn-notion-preview.webp" alt="GitHub 与 HN Notion 归档" height="300"></a>
+    <a href="./docs/assets/screenshots/github-hn-notion-full.webp"><img src="./docs/assets/screenshots/github-hn-notion-card.webp" alt="GitHub 与 HN Notion 归档"></a>
     <br><b>GitHub &amp; HN</b> · Notion
     <br><sub>每日知识库归档</sub>
   </td>
 </tr>
 <tr>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-news-feishu-full.webp"><img src="./docs/assets/screenshots/ai-news-feishu-preview.webp" alt="AI 产业日报飞书卡片 2.0" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-news-feishu-full.webp"><img src="./docs/assets/screenshots/ai-news-feishu-card.webp" alt="AI 产业日报飞书卡片 2.0"></a>
     <br><b>AI 产业日报</b> · 飞书
     <br><sub>飞书卡片 2.0 推送</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/ai-builder-feishu-full.webp"><img src="./docs/assets/screenshots/ai-builder-feishu-preview.webp" alt="X 热点与 AI Builder 飞书卡片 2.0" height="300"></a>
+    <a href="./docs/assets/screenshots/ai-builder-feishu-full.webp"><img src="./docs/assets/screenshots/ai-builder-feishu-card.webp" alt="X 热点与 AI Builder 飞书卡片 2.0"></a>
     <br><b>X 热点 &amp; Builder</b> · 飞书
     <br><sub>飞书卡片 2.0 推送</sub>
   </td>
   <td align="center" width="33%" valign="top">
-    <a href="./docs/assets/screenshots/github-hn-feishu-full.webp"><img src="./docs/assets/screenshots/github-hn-feishu-preview.webp" alt="GitHub 与 HN 飞书卡片 2.0" height="300"></a>
+    <a href="./docs/assets/screenshots/github-hn-feishu-full.webp"><img src="./docs/assets/screenshots/github-hn-feishu-card.webp" alt="GitHub 与 HN 飞书卡片 2.0"></a>
     <br><b>GitHub &amp; HN</b> · 飞书
     <br><sub>飞书卡片 2.0 推送</sub>
   </td>
@@ -182,44 +182,44 @@ dbot status                  # 5 个 Bot 今日运行与归档总览（完整指
 <table>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-stock-notion-full.webp"><img src="./docs/assets/screenshots/us-stock-notion-preview.webp" alt="美股收盘与加密行情 Notion 归档" height="250"></a>
+    <a href="./docs/assets/screenshots/us-stock-notion-full.webp"><img src="./docs/assets/screenshots/us-stock-notion-card.webp" alt="美股收盘与加密行情 Notion 归档"></a>
     <br><b>美股 &amp; 加密行情</b> · Notion
     <br><sub>含交互看板与 29 只 AI 自选股</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-news-notion-full.webp"><img src="./docs/assets/screenshots/us-news-notion-preview.webp" alt="美股要闻 Notion 归档" height="250"></a>
+    <a href="./docs/assets/screenshots/us-news-notion-full.webp"><img src="./docs/assets/screenshots/us-news-notion-card.webp" alt="美股要闻 Notion 归档"></a>
     <br><b>美股要闻</b> · Notion
     <br><sub>4–5 星精选催化</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-premarket-notion-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-notion-preview.webp" alt="A 股开盘前瞻 Notion 归档" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-premarket-notion-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-notion-card.webp" alt="A 股开盘前瞻 Notion 归档"></a>
     <br><b>A 股开盘前瞻</b> · Notion
     <br><sub>09:05 每日归档</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-close-notion-full.webp"><img src="./docs/assets/screenshots/a-share-close-notion-preview.webp" alt="A 股收盘复盘 Notion 归档" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-close-notion-full.webp"><img src="./docs/assets/screenshots/a-share-close-notion-card.webp" alt="A 股收盘复盘 Notion 归档"></a>
     <br><b>A 股收盘复盘</b> · Notion
     <br><sub>16:15 每日归档</sub>
   </td>
 </tr>
 <tr>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-stock-feishu-full.webp"><img src="./docs/assets/screenshots/us-stock-feishu-preview.webp" alt="美股收盘与加密行情飞书卡片 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/us-stock-feishu-full.webp"><img src="./docs/assets/screenshots/us-stock-feishu-card.webp" alt="美股收盘与加密行情飞书卡片 2.0"></a>
     <br><b>美股 &amp; 加密行情</b> · 飞书
     <br><sub>飞书卡片 2.0 推送</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/us-news-feishu-full.webp"><img src="./docs/assets/screenshots/us-news-feishu-preview.webp" alt="美股要闻飞书卡片 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/us-news-feishu-full.webp"><img src="./docs/assets/screenshots/us-news-feishu-card.webp" alt="美股要闻飞书卡片 2.0"></a>
     <br><b>美股要闻</b> · 飞书
     <br><sub>飞书卡片 2.0 推送</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-premarket-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-feishu-preview.webp" alt="A 股开盘前瞻飞书卡片 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-premarket-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-premarket-feishu-card.webp" alt="A 股开盘前瞻飞书卡片 2.0"></a>
     <br><b>A 股开盘前瞻</b> · 飞书
     <br><sub>飞书卡片 2.0 推送</sub>
   </td>
   <td align="center" width="25%" valign="top">
-    <a href="./docs/assets/screenshots/a-share-close-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-close-feishu-preview.webp" alt="A 股收盘复盘飞书卡片 2.0" height="250"></a>
+    <a href="./docs/assets/screenshots/a-share-close-feishu-full.webp"><img src="./docs/assets/screenshots/a-share-close-feishu-card.webp" alt="A 股收盘复盘飞书卡片 2.0"></a>
     <br><b>A 股收盘复盘</b> · 飞书
     <br><sub>飞书卡片 2.0 推送</sub>
   </td>
