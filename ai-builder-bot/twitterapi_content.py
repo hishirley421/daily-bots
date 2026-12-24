@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import re
 from urllib.parse import urlsplit
 
@@ -24,7 +25,8 @@ _SKIP_EXT_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", 
 
 
 _THREAD_CUE_RE = re.compile(
-    r"(?:(?:^|[\s(])1/\d*\b|🧵|\ba\s+thread\b|\bthread\s*[:👇↓]|[👇↓]\s*$)",
+    r"(?:(?:^|[\s(])1/\d*\b|🧵|\ba\s+thread\b|\bthread\s*[:👇↓]|[👇↓]\s*$|"
+    r"\b(?:here\s+goes(?:\.|!|:|\b)|(?:thread|breakdown|some\s+thoughts)\s+below\b))",
     re.IGNORECASE,
 )
 
@@ -143,6 +145,7 @@ def _expand_text_twitterapi(raw_text: str, url_pairs: list[tuple[str, str]], *, 
     for tco, dest in url_pairs:
         if tco and dest and tco in text:
             text = text.replace(tco, dest)
+    text = html.unescape(text)
     text = _TCO_RE.sub("", text)
     if strip_x_article:
         text = _X_ARTICLE_URL_RE.sub("", text)

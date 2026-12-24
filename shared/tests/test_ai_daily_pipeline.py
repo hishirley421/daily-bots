@@ -1458,6 +1458,107 @@ class TestEnvLoaderAndAtomicWrite(unittest.TestCase):
             leftovers_after = [p.name for p in target.parent.iterdir() if p.name.endswith(".tmp")]
             self.assertEqual(leftovers_after, [])
 
+    def test_ai_builder_socialdata_thread_fallback_silent_probe_and_reference_links(self):
+        # 1. HTML entity unescaping and expanded thread opener cues
+        expanded = br._expand_text_twitterapi(
+            "Notes on R&amp;D &gt; hype https://t.co/doc1",
+            [("https://t.co/doc1", "https://example.com/auto-mode")],
+        )
+        self.assertEqual(expanded, "Notes on R&D > hype https://example.com/auto-mode")
+        self.assertTrue(br._looks_like_thread_start("Updated workflow. Here goes."))
+        self.assertTrue(br._looks_like_thread_start("Full breakdown below"))
+
+        # 2. SocialData thread 404 fallback + silent-start high-reply probe + Referenced Links summary
+        now_utc = datetime.now(timezone.utc)
+        t1 = (now_utc - timedelta(hours=1, minutes=10)).isoformat()
+        t2 = (now_utc - timedelta(hours=1, minutes=5)).isoformat()
+        sd_list_resp = MagicMock(status_code=200)
+        sd_list_resp.json.return_value = {
+            "tweets": [
+                {
+                    "id_str": "7001",
+                    "conversation_id_str": "7001",
+                    "tweet_created_at": t1,
+                    "full_text": "Sharing 12 updated workflow notes without a numbering prefix.",
+                    "favorite_count": 900,
+                    "reply_count": 85,
+                    "retweet_count": 120,
+                    "quote_count": 30,
+                    "user": {"screen_name": "bcherny", "name": "Boris", "description": "Claude Code"},
+                    "entities": {"urls": []},
+                }
+            ],
+            "next_cursor": "",
+        }
+        sd_thread_404 = MagicMock(status_code=404)
+        sd_search_thread = MagicMock(status_code=200)
+        sd_search_thread.json.return_value = {
+            "tweets": [
+                {
+                    "id_str": "7002",
+                    "conversation_id_str": "7001",
+                    "in_reply_to_status_id_str": "7001",
+                    "tweet_created_at": t2,
+                    "full_text": "2) Auto Mode guide https://t.co/am1 &amp; review writeup https://t.co/cr1",
+                    "favorite_count": 210,
+                    "reply_count": 8,
+                    "user": {"screen_name": "bcherny", "name": "Boris"},
+                    "entities": {
+                        "urls": [
+                            {"url": "https://t.co/am1", "expanded_url": "https://claude.com/auto-mode"},
+                            {"url": "https://t.co/cr1", "expanded_url": "https://claude.dev/blog/code-review"},
+                        ]
+                    },
+                }
+            ]
+        }
+        sd_comments_empty = MagicMock(status_code=200)
+        sd_comments_empty.json.return_value = {"tweets": []}
+
+        seen_search_queries: list[str] = []
+
+        def fake_sd_get(path, *, params=None, api_key="", **kwargs):
+            if path == "/twitter/list/12345/tweets":
+                return sd_list_resp
+            if path == "/twitter/thread/7001":
+                return sd_thread_404
+            if path == "/twitter/search":
+                q = str((params or {}).get("query") or "")
+                seen_search_queries.append(q)
+                return sd_search_thread
+            if path == "/twitter/tweets/7001/comments":
+                return sd_comments_empty
+            raise AssertionError(f"Unexpected SocialData path: {path}")
+
+        with patch.object(br, "_socialdata_get", side_effect=fake_sd_get), \
+             patch.object(br, "fetch_article_text", return_value=""), \
+             patch.object(br.time, "sleep", return_value=None), \
+             patch.dict(
+                 os.environ,
+                 {"BUILDER_CENTRAL_FEED_URL": "", "SOCIALDATA_API_KEY": "sd-key", "X_API_PROVIDER": "auto"},
+                 clear=False,
+             ):
+            rows, stats = br._fetch_x_list(12345, set(), enrich_details=True)
+
+        self.assertIn("conversation_id:7001 from:bcherny", seen_search_queries)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows[0]["thread_parts"]), 1)
+        self.assertIn("& review writeup", rows[0]["thread_parts"][0]["text"])
+        self.assertNotIn("&amp;", rows[0]["thread_parts"][0]["text"])
+
+        ctx = br._format_context(rows, stats)
+        self.assertIn("[作者引用的站内外链接", ctx)
+        self.assertIn("https://claude.com/auto-mode", ctx)
+        self.assertIn("https://claude.dev/blog/code-review", ctx)
+
+        # Verify cap notice appears when thread_parts reaches _SELF_THREAD_MAX_TWEETS
+        rows[0]["thread_parts"] = [
+            {"id": str(8000 + idx), "text": f"part {idx}", "url": f"https://x.com/bcherny/status/{8000 + idx}"}
+            for idx in range(br._SELF_THREAD_MAX_TWEETS)
+        ]
+        ctx_capped = br._format_context(rows, stats)
+        self.assertIn("已达作者长线程单帖抓取上限", ctx_capped)
+
 
 if __name__ == "__main__":
     unittest.main()

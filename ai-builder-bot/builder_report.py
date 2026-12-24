@@ -993,16 +993,41 @@ def _fetch_socialdata_self_thread(
         f"/twitter/thread/{tweet_id}",
         api_key=api_key,
         timeout=18,
-        max_attempts=2,
+        max_attempts=3,
     )
-    if resp.status_code >= 400:
+    raw_tweets: list = []
+    if resp.status_code == 200:
+        payload = resp.json()
+        raw_tweets = (
+            (payload.get("tweets") or payload.get("data") or [])
+            if isinstance(payload, dict)
+            else (payload if isinstance(payload, list) else [])
+        )
+    elif resp.status_code >= 500 or resp.status_code == 404:
+        conv_target = str(conversation_id or tweet_id).strip()
+        clean_handle = str(root_handle or "").lstrip("@").strip()
+        if conv_target:
+            query = (
+                f"conversation_id:{conv_target} from:{clean_handle}"
+                if clean_handle
+                else f"conversation_id:{conv_target}"
+            )
+            search_resp = _socialdata_get(
+                "/twitter/search",
+                params={"query": query, "type": "Latest"},
+                api_key=api_key,
+                timeout=18,
+                max_attempts=2,
+            )
+            if search_resp.status_code == 200:
+                payload = search_resp.json()
+                raw_tweets = (
+                    (payload.get("tweets") or payload.get("data") or [])
+                    if isinstance(payload, dict)
+                    else (payload if isinstance(payload, list) else [])
+                )
+    if not raw_tweets:
         return []
-    payload = resp.json()
-    raw_tweets = (
-        (payload.get("tweets") or payload.get("data") or [])
-        if isinstance(payload, dict)
-        else (payload if isinstance(payload, list) else [])
-    )
     norm_tweets = [_normalize_socialdata_tweet(t) for t in raw_tweets if isinstance(t, dict)]
     return _extract_self_thread_parts(
         norm_tweets,
@@ -1371,7 +1396,11 @@ def _ingest_and_enrich_tweets(
                 r for r in rows
                 if not r.get("is_repeat_ext")
                 and not r.get("is_icymi")
-                and (_looks_like_thread_start(str(r.get("text") or "")) or bool(r.get("thread_parts")))
+                and (
+                    _looks_like_thread_start(str(r.get("text") or ""))
+                    or bool(r.get("thread_parts"))
+                    or (int(r.get("replies") or 0) >= 50 and not r.get("has_article"))
+                )
                 and (int(r.get("replies") or 0) >= 1 or bool(r.get("thread_parts")))
             ][:_THREAD_FETCH_LIMIT]
             if thread_fn
@@ -2038,6 +2067,57 @@ def _fetch_x_list(
     return _fetch_x_list_twitterapi(list_id, sent_before, api_key=token, **kwargs)
 
 
+_BARE_URL_RE = re.compile(r"https?://[^\s<>()\[\]\"']+")
+_X_ARTICLE_LINK_RE = re.compile(r"https?://(?:www\.)?(?:x|twitter)\.com/i/article/\d+", re.IGNORECASE)
+
+
+def _clean_extracted_url(url: str) -> str:
+    return (url or "").strip().rstrip(".,;:!?)】）」》\"'")
+
+
+def _collect_row_reference_urls(row: dict) -> list[str]:
+    """Collect deduplicated non-primary URLs cited across main post, quoted tweet, and self-thread."""
+    primary_uk = url_key(str(row.get("url") or ""))
+    candidates: list[str] = []
+    if row.get("qt_url"):
+        candidates.append(str(row["qt_url"]).strip())
+    qt = row.get("quoted_tweet")
+    if isinstance(qt, dict) and qt.get("url"):
+        candidates.append(str(qt["url"]).strip())
+    for u in row.get("ext_urls") or []:
+        if u:
+            candidates.append(str(u).strip())
+    for u in _BARE_URL_RE.findall(str(row.get("text") or "")):
+        candidates.append(_clean_extracted_url(u))
+    for part in row.get("thread_parts") or []:
+        if not isinstance(part, dict):
+            continue
+        for u in part.get("ext_urls") or []:
+            if u:
+                candidates.append(str(u).strip())
+        for u in _BARE_URL_RE.findall(str(part.get("text") or "")):
+            candidates.append(_clean_extracted_url(u))
+
+    seen: set[str] = set()
+    if primary_uk:
+        seen.add(primary_uk)
+    out: list[str] = []
+    for raw_u in candidates:
+        clean_u = _clean_extracted_url(raw_u)
+        if not clean_u.lower().startswith(("http://", "https://")):
+            continue
+        if _X_ARTICLE_LINK_RE.search(clean_u):
+            continue
+        uk = url_key(clean_u)
+        if not uk or uk in seen:
+            continue
+        seen.add(uk)
+        out.append(clean_u)
+        if len(out) >= 12:
+            break
+    return out
+
+
 def _format_context(rows: list[dict], stats: dict) -> str:
     """格式化输出给写稿模型的 X List 素材上下文。"""
     times = [_iso(x["createdAt"]) for x in rows]
@@ -2100,6 +2180,16 @@ def _format_context(rows: list[dict], stats: dict) -> str:
             lines.append(f"[作者长线程续篇（共 {len(x['thread_parts'])} 条，已按时间拼接）]:")
             for idx_p, part in enumerate(x["thread_parts"], 2):
                 lines.append(f"  ({idx_p}) {part['text']}")
+            if len(x["thread_parts"]) >= _SELF_THREAD_MAX_TWEETS:
+                lines.append(
+                    f"  [注：已达作者长线程单帖抓取上限（{_SELF_THREAD_MAX_TWEETS} 条续篇），"
+                    "后续补充请以 [原推] 链接为准]"
+                )
+        ref_urls = _collect_row_reference_urls(x)
+        if ref_urls:
+            lines.append('[作者引用的站内外链接（正文提及对应资源/帖文时请用 <a href="URL">锚文本</a> 内联挂载）]:')
+            for ru in ref_urls:
+                lines.append(f"  - {ru}")
         if x.get("top_replies"):
             lines.append("[评论区高赞回复与交锋（按 Relevance 精选）]:")
             for rep in x["top_replies"]:
